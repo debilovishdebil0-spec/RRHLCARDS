@@ -474,7 +474,7 @@ async def on_pay(query: CallbackQuery) -> None:
 
 @router.callback_query(PackCb.filter())
 async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -> None:
-        if callback_data.action == "preview":
+    if callback_data.action == "preview":
         kind = callback_data.kind
 
         if kind not in economy.SHOP_PRICES:
@@ -486,7 +486,7 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
 
         from hockey_bot.game import sales
 
-        title, picks_count, collection, max_ovr = economy.PICKS[kind]
+        title, picks_count, _, max_ovr = economy.PICKS[kind]
         price = sales.price(economy.SHOP_PRICES[kind], "shop")
 
         limit = (
@@ -508,15 +508,14 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
         ]
 
         await query.answer()
-
         await show(
             query,
             "\n".join(lines),
             keyboards.pack_preview(kind),
             visual="pack_preview",
         )
-
         return
+
     if callback_data.action == "caphit":
         state = packs.cap_hit_sale_state(datetime.now(UTC))
         await query.answer(
@@ -526,9 +525,11 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
             show_alert=True,
         )
         return
+
     if callback_data.action != "buy":
         await query.answer()
         return
+
     try:
         async with sf() as session, session.begin():
             pack_id = await packs.buy_pack_with_coins(
@@ -538,6 +539,7 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
+
     await query.answer("Куплено. Выберите карту")
     await _choose_screen(query, sf, user, pack_id, "", 0)
 
@@ -625,13 +627,12 @@ async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: Use
             cards=[_tile(tpl)],
         )
         return
-    await query.answer("Карта ваша")
+       await query.answer("Карта ваша")
     note = f"В коллекции: {card.name} · OVR {card.ovr}"
-        if left > 0:
+
+    if left > 0:
         await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page, note)
         return
-
-    await query.answer("Пак полностью выбран")
 
     await show(
         query,
