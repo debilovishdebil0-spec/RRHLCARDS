@@ -671,8 +671,17 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
             )
         )
     if card.collection == "default" and not in_lineup:
-        price = economy.quick_sell_price(card.base_ovr, card.level)
-        kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
+    price = economy.quick_sell_price(card.base_ovr, card.level)
+    kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
+
+    reward = economy.craft_coin_reward(card.base_ovr)
+    if reward:
+        kb.row(
+            _btn(
+                f"Обменять на {reward} крафт-коинов",
+                CardCb(card_id=card.id, action="craft"),
+            )
+        )
     from hockey_bot.game import career
 
     bottom = [_btn("Коллекция", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup"))]
@@ -692,6 +701,15 @@ def confirm_sell(card: OwnedCard) -> InlineKeyboardMarkup:
         ]
     )
 
+def confirm_craft_exchange(card: OwnedCard, reward: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn("Да, обменять", CardCb(card_id=card.id, action="craftok")),
+                _btn("Нет", CardCb(card_id=card.id, action="view")),
+            ]
+        ]
+    )
 
 def packs(
     unopened: list[tuple[int, str]], can_buy: bool, cap_hit: str = "over"
