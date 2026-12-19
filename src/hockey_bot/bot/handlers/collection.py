@@ -627,7 +627,7 @@ async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: Use
             cards=[_tile(tpl)],
         )
         return
-       await query.answer("Карта ваша")
+    await query.answer("Карта ваша")
     note = f"В коллекции: {card.name} · OVR {card.ovr}"
 
     if left > 0:
