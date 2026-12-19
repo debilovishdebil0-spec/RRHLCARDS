@@ -62,7 +62,7 @@ def _steampunk_btn(now) -> list:
     ]
 
 
-def _event_buttons(now) -> list:
+def _event_buttons(now, include_season: bool = True) -> list:
     """Buttons of the events running now, the most important first: Halloween (the main
     event: its button is the one on the main menu), the hunt, the chat event, Steampunk (the
     main event from 16.11, so before Salavat), Salavat, then the season NHL vs KHL event."""
@@ -135,23 +135,25 @@ def _event_buttons(now) -> list:
         found.append(_btn("FACEOFF MAKE", MenuCb(action="make"), "cards"))
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
-    return [*found, _btn("NHL vs KHL", MenuCb(action="event"), "event")]
+    if include_season:
+    found.append(_btn("NHL vs KHL", MenuCb(action="event"), "event"))
+return found
 
 
-def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
-    """Eight buttons: play first, then the team, the tasks and the shop, one event (the most
-    important one running now), and three sections with everything else.
-
-    Colour only where it guides: play (green), the tutorial and the event (blue).
-    """
+def main_menu() -> InlineKeyboardMarkup:
+    """Main menu without tutorial, NHL vs KHL and extra-play shortcuts."""
     from datetime import UTC, datetime
 
     now = datetime.now(UTC)
-    event = _event_buttons(now)[0]
-    event = event.model_copy(update={"style": event.style or "primary"})
+    events = _event_buttons(now, include_season=False)
+    event = (
+        events[0].model_copy(update={"style": events[0].style or "primary"})
+        if events
+        else None
+    )
+
     rows = [
         [_btn("Найти соперника", MenuCb(action="play"), "play", "success")],
-        *([[_btn(tutorial, MenuCb(action="tut"), "help", "primary")]] if tutorial else []),
         [
             _btn("Состав", MenuCb(action="lineup"), "lineup"),
             _btn("Коллекция", CardsCb(page=0), "cards"),
@@ -160,15 +162,12 @@ def main_menu(tutorial: str | None = None) -> InlineKeyboardMarkup:
             _btn("Задания", MenuCb(action="tasks"), "trophy"),
             _btn("Магазин", MenuCb(action="packs"), "shop"),
         ],
-        [event],
-        [
-            _btn("Играть ещё", MenuCb(action="play_more"), "challenge"),
-            _btn("Рейтинги", MenuCb(action="top"), "top"),
-        ],
+        *([[event]] if event is not None else []),
+        [_btn("Рейтинги", MenuCb(action="top"), "top")],
         [_btn("Ещё…", MenuCb(action="more"), "help")],
     ]
-    return InlineKeyboardMarkup(inline_keyboard=rows)
 
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 def play_more() -> InlineKeyboardMarkup:
     """«Играть ещё»: other ways to play, every event running now, the match history."""
