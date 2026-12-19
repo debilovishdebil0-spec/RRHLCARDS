@@ -15,8 +15,8 @@ from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import CardCb, CardsCb, ChooseCb, MenuCb, PackCb, PickCb, SlotCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
-from hockey_bot.db.models import LineupSlot, User
-from hockey_bot.game import cards, economy, packs, quests, trades
+from hockey_bot.db.models import CardTemplate, LineupSlot, User
+from hockey_bot.game import cards, craft, economy, packs, quests, trades
 from hockey_bot.game.errors import GameError
 
 log = logging.getLogger(__name__)
@@ -152,6 +152,18 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
             text, markup, items = await _cards_screen(sf, user.id, 0)
             await show(query, text, markup, visual="collection", cards=items)
             return
+        elif action == "craftok":
+            async with sf() as session, session.begin():
+                reward = await craft.exchange_card(
+                    session,
+                    user.id,
+                    callback_data.card_id,
+        )
+
+            await query.answer(f"Получено {reward} крафт-коинов")
+            text, markup, items = await _cards_screen(sf, user.id, 0)
+            await show(query, text, markup, visual="collection", cards=items)
+            return
         async with sf() as session:
             card = await cards.get_card(session, user.id, callback_data.card_id)
             in_lineup = await _in_lineup(session, card.id)
@@ -184,19 +196,33 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
             visual="top",
         )
         return
+if action in ("sell", "craft"):
+    reward = economy.craft_coin_reward(card.base_ovr)
+
+    if action == "craft":
+        if card.collection != "default" or in_lineup or reward <= 0:
+            await query.answer(
+                "Эту карточку нельзя обменять.",
+                show_alert=True,
+            )
+            return
+
+    await query.answer()
+
+    async with sf() as session:
+        needed = await quests.quests_with_card(
+            session, user.id, card.template_id, datetime.now(UTC)
+        )
+
+    warning = ""
+    if needed:
+        names = "; ".join(quests.title(q) for q in needed)
+        warning = (
+            f"\nЭтот игрок нужен для квеста: {names}. "
+            "После продажи или обмена квест заменится другим, прогресс сбросится."
+        )
+
     if action == "sell":
-        await query.answer()
-        async with sf() as session:
-            needed = await quests.quests_with_card(
-                session, user.id, card.template_id, datetime.now(UTC)
-            )
-        warning = ""
-        if needed:
-            names = "; ".join(quests.title(q) for q in needed)
-            warning = (
-                f"\nЭтот игрок нужен для квеста: {names}. "
-                "После продажи квест заменится другим, прогресс сбросится."
-            )
         await show(
             query,
             texts.card_details(card, in_lineup) + warning + "\n\nПродать эту карточку?",
@@ -204,7 +230,17 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
             visual="card",
             cards=[card],
         )
-        return
+    else:
+        await show(
+            query,
+            texts.card_details(card, in_lineup)
+            + warning
+            + f"\n\nОбменять карточку на {reward} крафт-коинов?",
+            keyboards.confirm_craft_exchange(card, reward),
+            visual="card",
+            cards=[card],
+        )
+    return
     if action == "view":
         await query.answer()
     await show(
