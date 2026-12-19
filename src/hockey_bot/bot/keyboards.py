@@ -642,8 +642,10 @@ def cards_page(
 
 def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+
     if can_trade:
         kb.row(_btn("Обменять", MenuCb(action="trades"), "cards", "primary"))
+
     spec = economy.HYPER_CARDS.get(card.template_id)
     if spec and card.level == economy.HYPER_MAX_LEVEL:
         kb.row(
@@ -654,6 +656,7 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
                 "primary",
             )
         )
+
     if card.level < economy.MAX_LEVEL and not card.is_hyper and not card.is_live:
         from hockey_bot.game.cards import upgrade_cost
 
@@ -670,7 +673,8 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
                 CardCb(card_id=card.id, action="upg", level=card.level),
             )
         )
-       if card.collection == "default" and not in_lineup:
+
+    if card.collection == "default" and not in_lineup:
         price = economy.quick_sell_price(card.base_ovr, card.level)
         kb.row(
             _btn(
@@ -688,9 +692,16 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
                 )
             )
 
+    from hockey_bot.game import career
+
     bottom = [_btn("Коллекция", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup"))]
+
     if career.is_open():
-        bottom.insert(0, _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"))
+        bottom.insert(
+            0,
+            _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"),
+        )
+
     kb.row(*bottom)
     return kb.as_markup()
 
