@@ -161,6 +161,7 @@ async def cmd_start(
 
 
 async def _menu_kb(sf, user: User):
+    return keyboards.main_menu()
     from hockey_bot.bot.handlers.tutorial import menu_label
 
     return keyboards.main_menu(await menu_label(sf, user))
@@ -187,15 +188,12 @@ async def on_menu(query: CallbackQuery, sf, user: User) -> None:
 
 # Sections of the main menu: everything that is not played every day, one line on each button.
 SECTIONS = {
-    "play_more": (
-        texts.icon("challenge", "⚔️")
-        + "<b>Играть ещё</b>\n\n"
-        + "• <b>Вызвать друга</b> — товарищеский матч по ссылке.\n"
-        + "• <b>Путь в Зал славы</b> — карьера с наградами за каждую ступень.\n"
-        + "• <b>Турниры</b> — «Вечерний кубок FACEOFF» каждый день в 21:00 МСК и сетки креаторов.\n"
-        + "• <b>События</b> — всё, что идёт сейчас.\n"
-        + "• <b>История матчей</b> — ваши последние игры.",
-        keyboards.play_more,
+        "more": (
+        texts.icon("help", "❓")
+        + "<b>Ещё</b>\n\n"
+        + "Профиль и обмены карточек.",
+        keyboards.more_menu,
+    ),
     ),
     "tasks": (
         texts.icon("trophy", "🏆")
