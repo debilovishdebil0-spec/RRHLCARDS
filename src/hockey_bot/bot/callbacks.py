@@ -36,7 +36,7 @@ class TradeCb(CallbackData, prefix="tr"):
 
 class CardCb(CallbackData, prefix="card"):
     card_id: int
-    action: str  # view | upg | hyper | sell | sellok
+    action: str  # view | upg | hyper | sell | sellok | craft | craftok
     level: int = 0
 
 
