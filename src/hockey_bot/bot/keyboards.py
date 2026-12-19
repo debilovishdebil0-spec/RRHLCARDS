@@ -1366,7 +1366,7 @@ def shop_tiers() -> InlineKeyboardMarkup:
         )
 
     kb.row(_btn("Магазин", MenuCb(action="packs"), "packs"))
-    return kb.as_markup()\
+    return kb.as_markup()
 
 
 def pack_preview(kind: str) -> InlineKeyboardMarkup:
