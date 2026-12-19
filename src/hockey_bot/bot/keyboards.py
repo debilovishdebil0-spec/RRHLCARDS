@@ -995,10 +995,9 @@ def tops(active: str) -> InlineKeyboardMarkup:
     tabs = [("top", "Очки карт"), ("top_day", "Топ дня"), ("top_career", "Карьера")]
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [_btn(("• " if a == active else "") + t, MenuCb(action=a)) for a, t in tabs],
-            [_btn("Путь в Зал славы", MenuCb(action="career"), "trophy")],
-            [_btn("Меню", MenuCb(action="main"))],
-        ]
+    [_btn(("• " if a == active else "") + t, MenuCb(action=a)) for a, t in tabs],
+    [_btn("Меню", MenuCb(action="main"))],
+]
     )
 
 
