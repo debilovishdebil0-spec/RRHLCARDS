@@ -1271,6 +1271,15 @@ def theme_preview(code: str) -> InlineKeyboardMarkup:
 def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     from hockey_bot.bot.callbacks import ChooseCb
 
+    kb.row(
+    _btn(
+        "Случайные паки",
+        MenuCb(action="cpacks"),
+        "packs",
+        "success",
+    )
+)
+
     kb = InlineKeyboardBuilder()
     kb.row(
         _btn(
