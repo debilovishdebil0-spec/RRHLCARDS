@@ -13,7 +13,7 @@
       "first_name": "Santi",
       "last_name": "test",
       "club": "Avtomobilist",
-      "position": "GK",
+      "position": "G",
       "base_ovr": 95
     },
     {
@@ -45,7 +45,7 @@
       "first_name": "Stiven",
       "last_name": "test",
       "club": "Slovan",
-      "position": "ST",
+      "position": "C",
       "base_ovr": 90
     }
   ]
