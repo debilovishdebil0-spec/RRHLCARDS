@@ -1274,7 +1274,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
     kb.row(
         _btn(
-            "Купить паки",
+            "Купить карточки",
             MenuCb(action="shop_tiers"),
             "packs",
             "success",
