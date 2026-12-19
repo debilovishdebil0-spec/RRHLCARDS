@@ -188,12 +188,15 @@ async def on_menu(query: CallbackQuery, sf, user: User) -> None:
 
 # Sections of the main menu: everything that is not played every day, one line on each button.
 SECTIONS = {
-        "more": (
-        texts.icon("help", "❓")
-        + "<b>Ещё</b>\n\n"
-        + "Профиль и обмены карточек.",
-        keyboards.more_menu,
-    ),
+    "play_more": (
+        texts.icon("challenge", "⚔️")
+        + "<b>Играть ещё</b>\n\n"
+        + "• <b>Вызвать друга</b> — товарищеский матч по ссылке.\n"
+        + "• <b>Путь в Зал славы</b> — карьера с наградами.\n"
+        + "• <b>Турниры</b> — турниры FACEOFF.\n"
+        + "• <b>События</b> — всё, что идёт сейчас.\n"
+        + "• <b>История матчей</b> — ваши последние игры.",
+        keyboards.play_more,
     ),
     "tasks": (
         texts.icon("trophy", "🏆")
@@ -207,8 +210,7 @@ SECTIONS = {
     "more": (
         texts.icon("help", "❓")
         + "<b>Ещё</b>\n\n"
-        + "Профиль и уведомления, обмены карт, креаторы, приглашения друзей, наши соцсети, "
-        + "правила, поддержка и документы.",
+        + "Профиль и обмены карточек.",
         keyboards.more_menu,
     ),
 }
