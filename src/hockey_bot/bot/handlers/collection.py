@@ -131,6 +131,7 @@ async def _in_lineup(session, card_id: int) -> bool:
 @router.callback_query(CardCb.filter())
 async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -> None:
     action = callback_data.action
+
     try:
         if action == "upg":
             async with sf() as session, session.begin():
@@ -139,118 +140,175 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
                 )
                 await quests.track(session, user, datetime.now(UTC), {"upgrades": 1})
             await query.answer(f"Карточка улучшена до +{card.level}")
+
         elif action == "hyper":
             from hockey_bot.game import hyper
 
             async with sf() as session, session.begin():
                 card = await hyper.hypercharge(session, user.id, callback_data.card_id)
-            await query.answer(f"{card.short_name} теперь HYPER · {card.ovr} OVR", show_alert=True)
+            await query.answer(
+                f"{card.short_name} теперь HYPER · {card.ovr} OVR",
+                show_alert=True,
+            )
+
         elif action == "sellok":
             async with sf() as session, session.begin():
-                price = await cards.quick_sell(session, user.id, callback_data.card_id)
+                price = await cards.quick_sell(
+                    session, user.id, callback_data.card_id
+                )
+
             await query.answer(f"Продано за {price} монет")
             text, markup, items = await _cards_screen(sf, user.id, 0)
             await show(query, text, markup, visual="collection", cards=items)
             return
+
         elif action == "craftok":
             async with sf() as session, session.begin():
                 reward = await craft.exchange_card(
                     session,
                     user.id,
                     callback_data.card_id,
-        )
+                )
 
             await query.answer(f"Получено {reward} крафт-коинов")
             text, markup, items = await _cards_screen(sf, user.id, 0)
             await show(query, text, markup, visual="collection", cards=items)
             return
+
         async with sf() as session:
-            card = await cards.get_card(session, user.id, callback_data.card_id)
+            card = await cards.get_card(
+                session, user.id, callback_data.card_id
+            )
             in_lineup = await _in_lineup(session, card.id)
             owner = await session.get(User, user.id)
-        reason = trades.lock_reason(card, (owner or user).matches_played)
-        trade_note = reason or ("уберите из состава" if in_lineup else "доступен")
+
+        reason = trades.lock_reason(
+            card, (owner or user).matches_played
+        )
+        trade_note = reason or (
+            "уберите из состава" if in_lineup else "доступен"
+        )
         can_trade = reason is None and not in_lineup
+
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
+
     if action == "top":
         from hockey_bot.game import career
 
         if not career.is_open():
             await query.answer("Скоро!", show_alert=True)
             return
+
         await query.answer()
+
         async with sf() as session:
-            rows = await career.card_leaderboard(session, card.template_id, 10)
+            rows = await career.card_leaderboard(
+                session, card.template_id, 10
+            )
             me = await session.get(User, user.id)
+
         await show(
             query,
-            texts.card_top_text(f"{card.name} · {card.ovr}", rows, me),
+            texts.card_top_text(
+                f"{card.name} · {card.ovr}", rows, me
+            ),
             keyboards.InlineKeyboardMarkup(
                 inline_keyboard=[
-                    [keyboards._btn("К карточке", CardCb(card_id=card.id, action="view"))],
-                    [keyboards._btn("Рейтинги", MenuCb(action="top"), "top")],
+                    [
+                        keyboards._btn(
+                            "К карточке",
+                            CardCb(card_id=card.id, action="view"),
+                        )
+                    ],
+                    [
+                        keyboards._btn(
+                            "Рейтинги",
+                            MenuCb(action="top"),
+                            "top",
+                        )
+                    ],
                 ]
             ),
             visual="top",
         )
         return
-if action in ("sell", "craft"):
-    reward = economy.craft_coin_reward(card.base_ovr)
 
-    if action == "craft":
-        if card.collection != "default" or in_lineup or reward <= 0:
+    if action in ("sell", "craft"):
+        reward = economy.craft_coin_reward(card.base_ovr)
+
+        if card.collection != "default" or in_lineup:
             await query.answer(
-                "Эту карточку нельзя обменять.",
+                "Эту карточку нельзя продать или обменять.",
                 show_alert=True,
             )
             return
 
-    await query.answer()
+        if action == "craft" and reward <= 0:
+            await query.answer(
+                "Карточку этой редкости нельзя обменять.",
+                show_alert=True,
+            )
+            return
 
-    async with sf() as session:
-        needed = await quests.quests_with_card(
-            session, user.id, card.template_id, datetime.now(UTC)
-        )
+        await query.answer()
 
-    warning = ""
-    if needed:
-        names = "; ".join(quests.title(q) for q in needed)
-        warning = (
-            f"\nЭтот игрок нужен для квеста: {names}. "
-            "После продажи или обмена квест заменится другим, прогресс сбросится."
-        )
+        async with sf() as session:
+            needed = await quests.quests_with_card(
+                session,
+                user.id,
+                card.template_id,
+                datetime.now(UTC),
+            )
 
-    if action == "sell":
-        await show(
-            query,
-            texts.card_details(card, in_lineup) + warning + "\n\nПродать эту карточку?",
-            keyboards.confirm_sell(card),
-            visual="card",
-            cards=[card],
-        )
-    else:
-        await show(
-            query,
-            texts.card_details(card, in_lineup)
-            + warning
-            + f"\n\nОбменять карточку на {reward} крафт-коинов?",
-            keyboards.confirm_craft_exchange(card, reward),
-            visual="card",
-            cards=[card],
-        )
-    return
+        warning = ""
+
+        if needed:
+            names = "; ".join(quests.title(q) for q in needed)
+            warning = (
+                f"\nЭтот игрок нужен для квеста: {names}. "
+                "После продажи или обмена квест заменится другим, "
+                "прогресс сбросится."
+            )
+
+        if action == "sell":
+            await show(
+                query,
+                texts.card_details(card, in_lineup)
+                + warning
+                + "\n\nПродать эту карточку?",
+                keyboards.confirm_sell(card),
+                visual="card",
+                cards=[card],
+            )
+        else:
+            await show(
+                query,
+                texts.card_details(card, in_lineup)
+                + warning
+                + f"\n\nОбменять карточку на {reward} крафт-коинов?",
+                keyboards.confirm_craft_exchange(card, reward),
+                visual="card",
+                cards=[card],
+            )
+        return
+
     if action == "view":
         await query.answer()
+
     await show(
         query,
-        texts.card_details(card, in_lineup, trade_note, (owner or user).matches_played),
+        texts.card_details(
+            card,
+            in_lineup,
+            trade_note,
+            (owner or user).matches_played,
+        ),
         keyboards.card_actions(card, in_lineup, can_trade),
         visual="card",
         cards=[card],
     )
-
 
 SHOP_CHOICE_ROWS = 8
 
