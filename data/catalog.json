@@ -7,5 +7,40 @@
       "position": "RD",
       "base_ovr": 89
     }
+    {
+      "id": "2",
+      "first_name": "Santi",
+      "club": "Avtomobilist",
+      "position": "GK",
+      "base_ovr": 95
+    }
+    {
+      "id": "3",
+      "first_name": "Elen",
+      "club": "Jokerit",
+      "position": "LW",
+      "base_ovr": 85
+    }
+    {
+      "id": "4",
+      "first_name": "Freakman",
+      "club": "Severstal",
+      "position": "LD",
+      "base_ovr": 82
+    }
+    {
+      "id": "5",
+      "first_name": "TarTar",
+      "club": "Jokerit",
+      "position": "RW",
+      "base_ovr": 65
+    }
+   {
+      "id": "6",
+      "first_name": "Stiven",
+      "club": "Slovan",
+      "position": "ST",
+      "base_ovr": 90
+    }
   ]
 }
