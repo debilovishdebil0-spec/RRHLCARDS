@@ -474,6 +474,49 @@ async def on_pay(query: CallbackQuery) -> None:
 
 @router.callback_query(PackCb.filter())
 async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -> None:
+        if callback_data.action == "preview":
+        kind = callback_data.kind
+
+        if kind not in economy.SHOP_PRICES:
+            await query.answer("Этот пак недоступен.", show_alert=True)
+            return
+
+        async with sf() as session:
+            fresh = await session.get(User, user.id)
+
+        from hockey_bot.game import sales
+
+        title, picks_count, collection, max_ovr = economy.PICKS[kind]
+        price = sales.price(economy.SHOP_PRICES[kind], "shop")
+
+        limit = (
+            f"Максимальный рейтинг: {max_ovr}"
+            if max_ovr is not None
+            else "Ограничения по рейтингу нет."
+        )
+
+        lines = [
+            texts.icon("packs", "🎁") + "<b>Предпросмотр пака</b>",
+            "",
+            f"Пак: {title}",
+            f"Количество карточек на выбор: {picks_count}",
+            limit,
+            f"Цена: {price} монет",
+            f"Баланс: {fresh.coins} монет",
+            "",
+            "После покупки вы сами выбираете карточки из доступного списка.",
+        ]
+
+        await query.answer()
+
+        await show(
+            query,
+            "\n".join(lines),
+            keyboards.pack_preview(kind),
+            visual="pack_preview",
+        )
+
+        return
     if callback_data.action == "caphit":
         state = packs.cap_hit_sale_state(datetime.now(UTC))
         await query.answer(
@@ -584,7 +627,17 @@ async def on_choose(query: CallbackQuery, callback_data: ChooseCb, sf, user: Use
         return
     await query.answer("Карта ваша")
     note = f"В коллекции: {card.name} · OVR {card.ovr}"
-    if left > 0:
+        if left > 0:
         await _choose_screen(query, sf, user, cb.pid, cb.slot, cb.page, note)
         return
-    await _show_shop(query, sf, user, note)
+
+    await query.answer("Пак полностью выбран")
+
+    await show(
+        query,
+        "Все карточки из пака выбраны.\n\n"
+        + texts.card_details(card, False, None, user.matches_played),
+        keyboards.pack_done(),
+        visual="card",
+        cards=[card],
+    )
