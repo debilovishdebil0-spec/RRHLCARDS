@@ -889,7 +889,14 @@ GS_CARDS = (
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------
 # Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; FACEOFF+
 # adds a 4th. (min base OVR, max base OVR) per slot.
-SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = ((68, 70), (71, 72), (73, 75))
+SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = (
+    (65, 75),
+    (65, 75),
+    (65, 75),
+    (65, 75),
+    (65, 75),
+    (65, 75),
+)
 SHOP_PLUS_SLOT = (72, 75)
 # a daily card is cheaper than a choice of any card of the same OVR
 SHOP_CARD_PRICE = {
