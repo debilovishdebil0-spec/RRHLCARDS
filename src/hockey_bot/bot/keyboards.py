@@ -1297,8 +1297,6 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         )
     if view.plus_ready:
         kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
-    for o in view.offers:
-        kb.row(_btn(f"{o.title} · {o.price_rub} ₽", MenuCb(action=f"offer_{o.code}"), "plus"))
     if view.promo_left:
         kind = economy.TOTW_PROMO["kind"]
         kb.row(
@@ -1346,15 +1344,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
     kb.row(_btn("Паки с шансами", MenuCb(action="cpacks"), "packs", "success"))
-    # what used to sit in the main menu: the pass, the subscription, credits, themes, promo codes
-    kb.row(
-        _btn("FACEOFF Pass", MenuCb(action="pass"), "pass"),
-        _btn("FACEOFF+", MenuCb(action="plus"), "plus", "primary"),
-    )
-    kb.row(
-        _btn("Кредиты", MenuCb(action="credits"), "credits"),
-        _btn("Оформление", MenuCb(action="themes"), "predict"),
-    )
+    kb.row(_btn("RRHL+", MenuCb(action="plus"), "plus", "primary"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
