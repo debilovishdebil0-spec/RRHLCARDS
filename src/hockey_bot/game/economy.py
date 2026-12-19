@@ -1200,6 +1200,30 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
     "tots": ("Team of the Season", "tots", 0, 99),
     "live": ("LIVE", "live", 0, 99),
 }
+RANDOM_PACKS = {
+    "common": {
+        "title": "Обычный пак",
+        "odds": {
+            "common": 75,
+            "rare": 20,
+            "elite": 5,
+        },
+    },
+    "rare": {
+        "title": "Редкий пак",
+        "odds": {
+            "rare": 85,
+            "elite": 15,
+        },
+    },
+    "elite": {
+        "title": "Элитный пак",
+        "odds": {
+            "rare": 65,
+            "elite": 35,
+        },
+    },
+}
 COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
     "common": {"title": "Обычный пак", "price": 450, "cards": 3,
                "odds": {"common": 78.5, "rare": 18, "elite": 2, "live": 1, "totw": 0.5}},
