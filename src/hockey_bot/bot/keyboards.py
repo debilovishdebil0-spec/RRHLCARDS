@@ -670,19 +670,23 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
                 CardCb(card_id=card.id, action="upg", level=card.level),
             )
         )
-    if card.collection == "default" and not in_lineup:
-    price = economy.quick_sell_price(card.base_ovr, card.level)
-    kb.row(_btn(f"Продать за {price} монет", CardCb(card_id=card.id, action="sell")))
-
-    reward = economy.craft_coin_reward(card.base_ovr)
-    if reward:
+       if card.collection == "default" and not in_lineup:
+        price = economy.quick_sell_price(card.base_ovr, card.level)
         kb.row(
             _btn(
-                f"Обменять на {reward} крафт-коинов",
-                CardCb(card_id=card.id, action="craft"),
+                f"Продать за {price} монет",
+                CardCb(card_id=card.id, action="sell"),
             )
         )
-    from hockey_bot.game import career
+
+        reward = economy.craft_coin_reward(card.base_ovr)
+        if reward:
+            kb.row(
+                _btn(
+                    f"Обменять на {reward} крафт-коинов",
+                    CardCb(card_id=card.id, action="craft"),
+                )
+            )
 
     bottom = [_btn("Коллекция", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup"))]
     if career.is_open():
