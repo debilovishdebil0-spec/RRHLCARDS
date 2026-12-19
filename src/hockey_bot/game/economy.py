@@ -569,6 +569,15 @@ EVENT_LOSE_ACTIVE_BONUS = (("pack", "single"), ("coins", 500))
 EVENT_TOP_PER_SIDE = 3  # best contributors of each side also get a TOTW card and coins
 EVENT_TOP_REWARD = (("card", "totw"), ("coins", 1000))
 
+CRAFT_SHOP_CARDS = (
+    ("1", 100),
+    ("2", 150),
+    ("3", 200),
+    ("4", 250),
+    ("5", 300),
+    ("6", 400),
+)
+
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)
 DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
