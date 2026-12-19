@@ -1,9 +1,5 @@
 """Card collection, lineup management, upgrades and quick sell."""
 
-async def quick_sell(session: AsyncSession, user_id: int, card_id: int) -> int:
-    await lock_user(session, user_id)
-    card = await get_card(session, user_id, card_id)
-
 from __future__ import annotations
 
 import dataclasses
@@ -375,6 +371,7 @@ async def upgrade_card(
 
 
 async def quick_sell(session: AsyncSession, user_id: int, card_id: int) -> int:
+    await lock_user(session, user_id)
     card = await get_card(session, user_id, card_id)
     if card.collection != "default":
         raise GameError("Карточки событий нельзя продать.")
