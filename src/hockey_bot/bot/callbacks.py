@@ -41,7 +41,7 @@ class CardCb(CallbackData, prefix="card"):
 
 
 class PackCb(CallbackData, prefix="pack"):
-    action: str  # open | buy | caphit
+    action: str  # preview | buy | caphit
     pack_id: int = 0
     key: str = ""
     kind: str = "standard"  # standard | single
