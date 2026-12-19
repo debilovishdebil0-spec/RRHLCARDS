@@ -6,7 +6,7 @@
       "last_name": "test",
       "club": "Severstal",
       "position": "RD",
-      "base_ovr": 89
+      "base_ovr": 55
     },
     {
       "id": "2",
@@ -14,7 +14,7 @@
       "last_name": "test",
       "club": "Avtomobilist",
       "position": "G",
-      "base_ovr": 95
+      "base_ovr": 46
     },
     {
       "id": "3",
@@ -22,7 +22,7 @@
       "last_name": "test",
       "club": "Jokerit",
       "position": "LW",
-      "base_ovr": 85
+      "base_ovr": 41
     },
     {
       "id": "4",
@@ -30,7 +30,7 @@
       "last_name": "test",
       "club": "Severstal",
       "position": "LD",
-      "base_ovr": 82
+      "base_ovr": 65
     },
     {
       "id": "5",
@@ -46,7 +46,7 @@
       "last_name": "test",
       "club": "Slovan",
       "position": "C",
-      "base_ovr": 90
+      "base_ovr": 62
     }
   ]
 }
