@@ -464,17 +464,34 @@ async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: U
 async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
     async with sf() as session:
         fresh = await session.get(User, user.id)
-    from hockey_bot.game import sales
+        items = []
 
-    lines = [texts.icon("cards", "🃏") + "<b>Карты на выбор за монеты</b>", ""]
-    lines.append("Любой игрок до нужного рейтинга: вы сами выбираете его из полного списка.")
-    for kind, price in economy.SHOP_PRICES.items():
-        now_price = sales.price(price, "shop")
-        old = f" (было {price})" if now_price != price else ""
-        lines.append(f"{economy.PICKS[kind][0]}: {now_price} монет{old}")
-    lines.append(f"\nБаланс: {fresh.coins} монет")
+        for index, (template_id, price) in enumerate(economy.CRAFT_SHOP_CARDS):
+            template = await session.get(CardTemplate, template_id)
+
+            if template is not None and template.enabled:
+                items.append((index, template, price))
+
+    lines = [
+        texts.icon("cards", "🃏") + "<b>Карточки за крафт коины</b>",
+        "",
+        "Выберите карточку, которую хотите приобрести.",
+        f"Баланс: {fresh.craft_coins} крафт-коинов",
+    ]
+
+    if not items:
+        lines.append("")
+        lines.append("Сейчас в магазине нет доступных карточек.")
+
     await query.answer()
-    await show(query, "\n".join(lines), keyboards.shop_tiers(), visual="packs")
+
+    await show(
+        query,
+        "\n".join(lines),
+        keyboards.craft_shop(items),
+        visual="packs",
+        cards=[_tile(template) for _, template, _ in items],
+    )
 
 
 @router.callback_query(MenuCb.filter(F.action.startswith("offer_")))
