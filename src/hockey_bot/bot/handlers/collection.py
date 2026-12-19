@@ -493,6 +493,94 @@ async def on_tiers(query: CallbackQuery, sf, user: User) -> None:
         cards=[_tile(template) for _, template, _ in items],
     )
 
+@router.callback_query(MenuCb.filter(F.action.startswith("cshop_")))
+async def on_craft_shop_action(
+    query: CallbackQuery,
+    callback_data: MenuCb,
+    sf,
+    user: User,
+) -> None:
+    parts = callback_data.action.split("_")
+
+    try:
+        if len(parts) == 3 and parts[1] == "view":
+            index = int(parts[2])
+
+            if not 0 <= index < len(economy.CRAFT_SHOP_CARDS):
+                raise GameError("Эта карточка больше не продаётся.")
+
+            template_id, price = economy.CRAFT_SHOP_CARDS[index]
+
+            async with sf() as session:
+                template = await session.get(CardTemplate, template_id)
+                fresh = await session.get(User, user.id)
+
+            if template is None or not template.enabled:
+                raise GameError("Карточка больше недоступна.")
+
+            text = (
+                texts.icon("cards", "🃏")
+                + f"<b>{escape(template.first_name.title())} "
+                + f"{escape(template.last_name.title())}</b>\n"
+                + f"OVR: {template.base_ovr}\n"
+                + f"Позиция: {template.position}\n"
+                + f"Клуб: {escape(template.club_ru)}\n\n"
+                + f"Цена: {price} крафт-коинов\n"
+                + f"Ваш баланс: {fresh.craft_coins} крафт-коинов\n\n"
+                + "Купить эту карточку?"
+            )
+
+            await query.answer()
+            await show(
+                query,
+                text,
+                keyboards.craft_shop_preview(index, price),
+                visual="card",
+                cards=[_tile(template)],
+            )
+            return
+
+        if len(parts) == 4 and parts[1] == "buy":
+            index = int(parts[2])
+            action_key = parts[3]
+
+            async with sf() as session, session.begin():
+                card, price = await craft.buy_shop_card(
+                    session,
+                    user.id,
+                    index,
+                    action_key,
+                )
+
+                fresh = await session.get(User, user.id)
+                await quests.track(
+                    session,
+                    fresh,
+                    datetime.now(UTC),
+                    {"packs": 1},
+                )
+
+            await query.answer(
+                f"Куплено за {price} крафт-коинов",
+                show_alert=True,
+            )
+
+            await show(
+                query,
+                texts.card_details(card, False, None, user.matches_played),
+                keyboards.card_actions(card, False),
+                visual="card",
+                cards=[card],
+            )
+            return
+
+        raise GameError("Эта кнопка устарела. Откройте магазин заново.")
+
+    except (GameError, ValueError, IndexError) as exc:
+        await query.answer(
+            getattr(exc, "message", "Не удалось выполнить действие."),
+            show_alert=True,
+        )
 
 @router.callback_query(MenuCb.filter(F.action.startswith("offer_")))
 async def on_offer(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
