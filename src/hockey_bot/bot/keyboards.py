@@ -218,24 +218,12 @@ def tasks_menu() -> InlineKeyboardMarkup:
 
 
 def more_menu() -> InlineKeyboardMarkup:
-    """«Ещё…»: the profile, trades, creators, FACEOFF MAKE, friends, socials, rules, support,
-    documents."""
+    """«Ещё»: profile and card trades."""
     rows = [
         [
             _btn("Профиль", MenuCb(action="profile"), "profile"),
             _btn("Обмены", MenuCb(action="trades"), "cards"),
         ],
-        [
-            _btn("Креаторы", MenuCb(action="creators"), "trophy", "success"),
-            _btn("Поддержка", MenuCb(action="support"), "help"),
-        ],
-        [_btn("FACEOFF MAKE", MenuCb(action="make"), "cards", "primary")],
-        [_btn("Позови друзей", MenuCb(action="friends"), "challenge")],
-        [
-            _btn("Наши соцсети", MenuCb(action="social"), "cards"),
-            _btn("Правила", MenuCb(action="help"), "help"),
-        ],
-        [_btn("Цены и документы", MenuCb(action="docs"), "pass")],
         [_btn("Меню", MenuCb(action="main"))],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)
