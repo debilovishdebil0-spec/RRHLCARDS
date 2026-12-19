@@ -102,6 +102,10 @@ def opened_kb(kind: str) -> InlineKeyboardMarkup:
 
 @router.callback_query(MenuCb.filter(F.action == "cpacks"))
 async def on_screen(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer(
+        "Этот раздел больше недоступен. Используйте паки с выбором карточек.",
+        show_alert=True,
+    )
     await query.answer()
     async with sf() as session:
         fresh = await session.get(User, user.id)
@@ -109,20 +113,8 @@ async def on_screen(query: CallbackQuery, sf, user: User) -> None:
 
 
 @router.callback_query(CPackCb.filter(F.action == "buy"))
-async def on_buy(query: CallbackQuery, callback_data: CPackCb, sf, user: User) -> None:
-    key = f"{user.id}:{callback_data.key}"
-    try:
-        async with sf() as session, session.begin():
-            opened = await coinpacks.open_pack(session, user.id, callback_data.kind, key)
-            coins = (await session.get(User, user.id)).coins
-    except GameError as exc:
-        await query.answer(exc.message, show_alert=True)
-        return
-    await query.answer()
-    await show(
-        query,
-        opened_text(opened, coins),
-        opened_kb(opened.kind),
-        visual="pack",
-        cards=opened.cards,
+async def on_buy(query: CallbackQuery) -> None:
+    await query.answer(
+        "Этот тип паков больше не продаётся.",
+        show_alert=True,
     )
