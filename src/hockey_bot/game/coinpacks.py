@@ -84,6 +84,11 @@ async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
         ).all()
     )
 
+@dataclass(frozen=True, slots=True)
+class RandomReward:
+    kind: str
+    tier: str
+    card: OwnedCard
 
 @dataclass(frozen=True, slots=True)
 class Opened:
@@ -97,6 +102,63 @@ class Opened:
 
 def pity_left(counter: int) -> int:
     return max(1, economy.PACK_PITY_EVERY - counter)
+
+
+async def open_reward_pack(
+    session: AsyncSession,
+    user_id: int,
+    kind: str,
+    source_key: str,
+    rng: random.Random | None = None,
+) -> RandomReward | None:
+    config = economy.RANDOM_PACKS.get(kind)
+
+    if config is None:
+        raise GameError("Такого пака нет.")
+
+    table = config["odds"]
+
+    if (
+        set(table) - {"common", "rare", "elite"}
+        or sum(table.values()) != 100
+    ):
+        raise GameError("Некорректные вероятности пака.")
+
+    if not await grant_once(
+        session,
+        user_id,
+        f"random_pack:{source_key}",
+        {"kind": kind},
+    ):
+        return None
+
+    rng = rng or _SYSTEM
+    point = rng.random() * 100
+    tier = "elite"
+
+    for candidate in ("common", "rare", "elite"):
+        point -= table.get(candidate, 0)
+        if point < 0:
+            tier = candidate
+            break
+
+    available = await pool(session, tier)
+
+    if not available:
+        raise GameError("Карточки этой редкости пока недоступны.")
+
+    template = rng.choice(available)
+
+    card = await add_card(
+        session,
+        user_id,
+        template.id,
+        source=f"reward_pack:{kind}"[:48],
+    )
+
+    await session.flush()
+
+    return RandomReward(kind, tier, card)
 
 
 async def open_pack(
