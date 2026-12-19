@@ -741,44 +741,91 @@ def render_help(text: str) -> bytes:
     return encode(image)
 
 
-def render_packs(text: str) -> bytes:
-    """The shop: cards waiting to be chosen and the price list. No chance anywhere."""
+def render_pack_preview(text: str) -> bytes:
     lines = _lines(text)
-    count = _find(lines, r"Карт к выбору: (\d+)")
-    coins = _find(lines, r"Баланс: (\d+)")
-    offers = [
-        m.groups() for m in (re.match(r"^(.+ на выбор.*): (\d+) монет$", ln) for ln in lines) if m
-    ]
-    waiting = int(count.group(1)) if count else 0
-    image, draw = canvas(1000)
-    eyebrow(draw, (PAD, 64), "Магазин")
-    label(draw, (PAD, 104), "Карты на выбор", 60, weight="bold")
-    number(draw, (PAD, 210), waiting, 110)
+
+    title = _find(lines, r"^Пак: (.+)$")
+    picks = _find(lines, r"^Количество карточек на выбор: (\d+)$")
+    price = _find(lines, r"^Цена: (\d+) монет$")
+    balance = _find(lines, r"^Баланс: (\d+) монет$")
+
+    image, draw = canvas(920)
+
+    eyebrow(draw, (PAD, 64), "Предпросмотр пака")
+
+    # Изображение упаковки
+    draw.rounded_rectangle(
+        (PAD + 170, 150, WIDTH - PAD - 170, 620),
+        radius=36,
+        fill=SURFACE,
+        outline=STRONG_LINE,
+        width=4,
+    )
+
+    draw.rounded_rectangle(
+        (WIDTH // 2 - 115, 210, WIDTH // 2 + 115, 470),
+        radius=30,
+        fill=BG,
+        outline=LINE,
+        width=5,
+    )
+
+    draw.ellipse(
+        (WIDTH // 2 - 65, 265, WIDTH // 2 + 65, 395),
+        outline=INK,
+        width=9,
+    )
+
     label(
         draw,
-        (PAD + font(110, weight="num").getlength(str(waiting)) + 24, 290),
-        "ждут выбора" if waiting else "выбирать нечего",
-        32,
-        SECONDARY,
+        (WIDTH // 2, 435),
+        "FACEOFF",
+        34,
+        weight="bold",
+        anchor="mm",
     )
-    y = 380
-    for name, price in offers[:4]:
-        hairline(draw, y)
-        label(draw, (PAD, y + 50), name, 30, weight="semibold", anchor="lm")
-        money(image, (WIDTH - PAD, y + 50), "coins", price, 28, SECONDARY, None, "rm")
-        y += 100
-    hairline(draw, y)
+
+    pack_title = title.group(1) if title else "Пак на выбор"
+
     label(
         draw,
-        (PAD, y + 40),
-        "Вы сами выбираете игрока и видите карту до того, как взять",
-        26,
-        SECONDARY,
+        (PAD, 680),
+        pack_title,
+        40,
+        weight="bold",
     )
-    if coins:
-        label(draw, (PAD, y + 90), "Баланс", 28, SECONDARY, anchor="lm")
-        money(image, (PAD + 120, y + 90), "coins", coins.group(1), 28)
-    return encode(image.crop((0, 0, WIDTH, y + 150)))
+
+    if picks:
+        label(
+            draw,
+            (PAD, 745),
+            f"Карточек на выбор: {picks.group(1)}",
+            28,
+            SECONDARY,
+        )
+
+    if price:
+        money(
+            image,
+            (WIDTH - PAD, 745),
+            "coins",
+            price.group(1),
+            30,
+            SECONDARY,
+            None,
+            "rm",
+        )
+
+    if balance:
+        label(
+            draw,
+            (PAD, 820),
+            f"Баланс: {balance.group(1)} монет",
+            25,
+            SECONDARY,
+        )
+
+    return encode(image)
 
 
 def render_community(total: int, headline: str, until: str) -> bytes:
@@ -2081,6 +2128,7 @@ SCREENS = {
     "event": render_event,
     "help": render_help,
     "packs": render_packs,
+    "pack_preview": render_pack_preview,
     "predict": render_predict,
     "pass": render_pass,
     "plus": render_plus,
