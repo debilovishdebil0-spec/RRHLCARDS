@@ -740,7 +740,60 @@ def render_help(text: str) -> bytes:
         y += 100
     return encode(image)
 
+def render_packs(text: str) -> bytes:
+    """The shop: cards waiting to be chosen and the price list. No chance anywhere."""
+    lines = _lines(text)
+    count = _find(lines, r"Карт к выбору: (\d+)")
+    coins = _find(lines, r"Баланс: (\d+)")
+    offers = [
+        m.groups()
+        for m in (
+            re.match(r"^(.+ на выбор.*): (\d+) монет$", ln)
+            for ln in lines
+        )
+        if m
+    ]
 
+    waiting = int(count.group(1)) if count else 0
+
+    image, draw = canvas(1000)
+
+    eyebrow(draw, (PAD, 64), "Магазин")
+    label(draw, (PAD, 104), "Карты на выбор", 60, weight="bold")
+
+    number(draw, (PAD, 210), waiting, 110)
+
+    label(
+        draw,
+        (PAD + font(110, weight="num").getlength(str(waiting)) + 24, 290),
+        "ждут выбора" if waiting else "выбирать нечего",
+        32,
+        SECONDARY,
+    )
+
+    y = 380
+
+    for name, price in offers[:4]:
+        hairline(draw, y)
+        label(draw, (PAD, y + 50), name, 30, weight="semibold", anchor="lm")
+        money(image, (WIDTH - PAD, y + 50), "coins", price, 28, SECONDARY, None, "rm")
+        y += 100
+
+    hairline(draw, y)
+
+    label(
+        draw,
+        (PAD, y + 40),
+        "Вы сами выбираете игрока и видите карту до того, как взять",
+        26,
+        SECONDARY,
+    )
+
+    if coins:
+        label(draw, (PAD, y + 90), "Баланс", 28, SECONDARY, anchor="lm")
+        money(image, (PAD + 120, y + 90), "coins", coins.group(1), 28)
+
+    return encode(image.crop((0, 0, WIDTH, y + 150)))
 def render_pack_preview(text: str) -> bytes:
     lines = _lines(text)
 
