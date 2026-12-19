@@ -1,1 +1,11 @@
-{"cards": []}
+{
+  "cards": [
+    {
+      "id": "1",
+      "first_name": "Fedenka",
+      "club": "Severstal",
+      "position": "RD",
+      "base_ovr": 89
+    }
+  ]
+}
