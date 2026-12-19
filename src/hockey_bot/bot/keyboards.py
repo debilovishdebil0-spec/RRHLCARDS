@@ -163,8 +163,11 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("Магазин", MenuCb(action="packs"), "shop"),
         ],
         *([[event]] if event is not None else []),
-        [_btn("Рейтинги", MenuCb(action="top"), "top")],
-        [_btn("Ещё…", MenuCb(action="more"), "help")],
+       [_btn("Рейтинги", MenuCb(action="top"), "top")],
+[
+    _btn("Профиль", MenuCb(action="profile"), "profile"),
+    _btn("Обмены", MenuCb(action="trades"), "cards"),
+],
     ]
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
