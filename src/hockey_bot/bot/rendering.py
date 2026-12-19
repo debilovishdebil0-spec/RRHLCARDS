@@ -1015,7 +1015,7 @@ def render_plus(text: str) -> bytes:
     image, draw = canvas(470 + sum(len(r) * 38 + 26 for r in rows) + 200)
     faceoff(draw, WIDTH - 90, 150, 230)
     eyebrow(draw, (PAD, 64), "Подписка")
-    number(draw, (PAD, 104), "FACEOFF+", 110)
+    number(draw, (PAD, 104), "RRHL+", 110)
     sub = (
         f"активна до {active.group(1)}"
         if active
