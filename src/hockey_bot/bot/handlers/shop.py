@@ -67,9 +67,10 @@ async def on_pass_claim(query: CallbackQuery, sf, user: User) -> None:
 @router.callback_query(MenuCb.filter(F.action == "plus"))
 @router.callback_query(ShopCb.filter(F.action == "plus"))
 async def on_plus(query: CallbackQuery, sf, user: User) -> None:
-    await query.answer()
-    text, markup = await _plus(sf, user)
-    await show(query, text, markup, visual="plus")
+    await query.answer(
+        "Данная функция пока не доступна",
+        show_alert=True,
+    )
 
 
 async def _quests(sf, user: User):
