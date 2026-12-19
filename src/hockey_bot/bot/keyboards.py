@@ -1272,6 +1272,14 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     from hockey_bot.bot.callbacks import ChooseCb
 
     kb = InlineKeyboardBuilder()
+        kb.row(
+        _btn(
+            "Купить паки",
+            MenuCb(action="shop_tiers"),
+            "packs",
+            "success",
+        )
+    )
     if view.gift_ready:
         kb.row(_btn("Подарок дня: забрать", MenuCb(action="shop_gift"), "packs", "success"))
     if view.gift_week and view.gift_week[1]:
@@ -1341,7 +1349,6 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
         )
     for pack_id, title in unopened:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
-    kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
     kb.row(_btn("RRHL+", MenuCb(action="plus"), "plus", "primary"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
