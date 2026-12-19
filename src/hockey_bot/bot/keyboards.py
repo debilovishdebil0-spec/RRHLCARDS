@@ -136,8 +136,8 @@ def _event_buttons(now, include_season: bool = True) -> list:
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
     if include_season:
-    found.append(_btn("NHL vs KHL", MenuCb(action="event"), "event"))
-return found
+        found.append(_btn("NHL vs KHL", MenuCb(action="event"), "event"))
+    return found
 
 
 def main_menu() -> InlineKeyboardMarkup:
