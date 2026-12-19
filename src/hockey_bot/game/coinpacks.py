@@ -85,10 +85,105 @@ async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
     )
 
 @dataclass(frozen=True, slots=True)
-class RandomReward:
+class RandomPackOpened:
     kind: str
     tier: str
     card: OwnedCard
+    price: int
+
+
+def random_odds_text(kind: str) -> str:
+    table = economy.RANDOM_PACKS[kind]["odds"]
+    parts = []
+
+    for tier in ("common", "rare", "elite"):
+        chance = table.get(tier, 0)
+        if chance:
+            title = economy.PACK_TIERS[tier][0]
+            parts.append(f"{title} {percent(chance)}")
+
+    return " · ".join(parts)
+
+
+async def open_random_pack(
+    session: AsyncSession,
+    user_id: int,
+    kind: str,
+    key: str,
+    rng: random.Random | None = None,
+) -> RandomPackOpened:
+    config = economy.RANDOM_PACKS.get(kind)
+
+    if config is None:
+        raise GameError("Такого пака нет.")
+
+    table = config["odds"]
+    allowed = {"common", "rare", "elite"}
+
+    if set(table) - allowed:
+        raise GameError("В паке указана неизвестная редкость.")
+
+    if any(v < 0 for v in table.values()):
+        raise GameError("Некорректная вероятность.")
+
+    if round(sum(table.values()), 6) != 100:
+        raise GameError("Вероятности должны составлять 100%.")
+
+    rng = rng or _SYSTEM
+
+    # Определяем редкость карточки.
+    point = rng.random() * 100
+    selected_tier = None
+
+    for tier in ("common", "rare", "elite"):
+        point -= table.get(tier, 0)
+
+        if point < 0:
+            selected_tier = tier
+            break
+
+    if selected_tier is None:
+        raise GameError("Не удалось определить редкость.")
+
+    # Получаем карточки выбранной редкости.
+    available = await pool(session, selected_tier)
+
+    if not available:
+        raise GameError("Карточки этой редкости пока недоступны.")
+
+    # Случайная карточка из подходящего списка.
+    template = rng.choice(available)
+
+    price = config["price"]
+
+    # Списываем монеты с защитой от повторного нажатия.
+    charged = await change_coins(
+        session,
+        user_id,
+        -price,
+        "random_pack",
+        f"random_pack:{key}",
+    )
+
+    if not charged:
+        raise AlreadyDone("Этот пак уже открыт.")
+
+    # Добавляем карточку в коллекцию.
+    card = await add_card(
+        session,
+        user_id,
+        template.id,
+        source=f"random_pack:{kind}"[:48],
+    )
+
+    await session.flush()
+
+    return RandomPackOpened(
+        kind=kind,
+        tier=selected_tier,
+        card=card,
+        price=price,
+    )
 
 @dataclass(frozen=True, slots=True)
 class Opened:
