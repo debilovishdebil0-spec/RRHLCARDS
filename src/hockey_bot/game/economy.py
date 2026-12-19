@@ -578,6 +578,12 @@ CRAFT_SHOP_CARDS = (
     ("6", 400),
 )
 
+CRAFT_COIN_REWARDS = {
+    "обычная": 10,
+    "редкая": 25,
+    "элитная": 50,
+}
+
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)
 DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
