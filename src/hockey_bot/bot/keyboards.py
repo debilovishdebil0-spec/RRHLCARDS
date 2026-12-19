@@ -1381,6 +1381,44 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
 
+def craft_shop(items) -> InlineKeyboardMarkup:
+    kb = InlineKeyboardBuilder()
+
+    for index, template, price in items:
+        label = (
+            f"{template.base_ovr} OVR · "
+            f"{template.last_name.title()[:18]} · "
+            f"{price} кк"
+        )
+        kb.row(
+            _btn(
+                label,
+                MenuCb(action=f"cshop_view_{index}"),
+            )
+        )
+
+    kb.row(_btn("Вернуться в магазин", MenuCb(action="packs"), "packs"))
+    return kb.as_markup()
+
+
+def craft_shop_preview(index: int, price: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    f"Купить за {price} крафт-коинов",
+                    MenuCb(action=f"cshop_buy_{index}_{secrets.token_hex(5)}"),
+                    style="success",
+                )
+            ],
+            [
+                _btn(
+                    "Назад к карточкам",
+                    MenuCb(action="shop_tiers"),
+                )
+            ],
+        ]
+    )
 
 def _sale_price(price: int) -> str:
     from hockey_bot.game import sales
