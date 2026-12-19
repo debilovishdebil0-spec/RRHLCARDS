@@ -35,11 +35,11 @@ def _now() -> Mapped[datetime]:
 
 class User(Base):
     __tablename__ = "users"
-__table_args__ = (
-    CheckConstraint("coins >= 0", name="coins_non_negative"),
-    CheckConstraint("craft_coins >= 0", name="craft_coins_non_negative"),
-    CheckConstraint("side IN ('NHL', 'KHL')", name="side_valid"),
-)
+    __table_args__ = (
+        CheckConstraint("coins >= 0", name="coins_non_negative"),
+        CheckConstraint("craft_coins >= 0", name="craft_coins_non_negative"),
+        CheckConstraint("side IN ('NHL', 'KHL')", name="side_valid"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tg_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
@@ -47,11 +47,11 @@ __table_args__ = (
     side: Mapped[str | None] = mapped_column(String(3))
     coins: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     craft_coins: Mapped[int] = mapped_column(
-    Integer,
-    default=0,
-    server_default="0",
-    nullable=False,
-)
+        Integer,
+        default=0,
+        server_default="0",
+        nullable=False,
+    )
     rating: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")
     matches_played: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     wins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
