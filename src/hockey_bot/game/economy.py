@@ -584,6 +584,15 @@ CRAFT_COIN_REWARDS = {
     "элитная": 50,
 }
 
+def craft_coin_reward(base_ovr: int) -> int:
+    if base_ovr <= 69:
+        return CRAFT_COIN_REWARDS["обычная"]
+    if base_ovr <= 72:
+        return CRAFT_COIN_REWARDS["редкая"]
+    if base_ovr <= 75:
+        return CRAFT_COIN_REWARDS["элитная"]
+    return 0
+
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)
 DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
