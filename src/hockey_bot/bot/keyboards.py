@@ -1342,7 +1342,6 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     for pack_id, title in unopened:
         kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     kb.row(_btn("Карты на выбор за монеты", MenuCb(action="shop_tiers"), "cards"))
-    kb.row(_btn("Паки с шансами", MenuCb(action="cpacks"), "packs", "success"))
     kb.row(_btn("RRHL+", MenuCb(action="plus"), "plus", "primary"))
     kb.row(_btn("Меню", MenuCb(action="main")))
     return kb.as_markup()
@@ -1357,15 +1356,54 @@ def _sale_price(price: int) -> str:
 
 def shop_tiers() -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+
     for kind, price in economy.SHOP_PRICES.items():
         kb.row(
             _btn(
                 f"{economy.PICKS[kind][0]} · {_sale_price(price)} монет",
-                PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+                PackCb(action="preview", kind=kind),
             )
         )
+
     kb.row(_btn("Магазин", MenuCb(action="packs"), "packs"))
-    return kb.as_markup()
+    return kb.as_markup()\
+
+
+def pack_preview(kind: str) -> InlineKeyboardMarkup:
+    price = _sale_price(economy.SHOP_PRICES[kind])
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Открыть пак",
+                    PackCb(
+                        action="buy",
+                        key=secrets.token_hex(6),
+                        kind=kind,
+                    ),
+                    "packs",
+                    "success",
+                )
+            ],
+            [
+                _btn(
+                    "Вернуться обратно",
+                    MenuCb(action="shop_tiers"),
+                )
+            ],
+        ]
+    )
+
+
+def pack_done() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("Вернуться в меню", MenuCb(action="main"))],
+            [_btn("Вернуться в магазин", MenuCb(action="packs"), "packs")],
+            [_btn("Перейти в инвентарь", CardsCb(page=0), "cards")],
+        ]
+    )
 
 
 def bashkortostan(view) -> InlineKeyboardMarkup:
