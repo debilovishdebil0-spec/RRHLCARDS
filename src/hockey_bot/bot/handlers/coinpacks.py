@@ -106,10 +106,6 @@ async def on_screen(query: CallbackQuery, sf, user: User) -> None:
         "Этот раздел больше недоступен. Используйте паки с выбором карточек.",
         show_alert=True,
     )
-    await query.answer()
-    async with sf() as session:
-        fresh = await session.get(User, user.id)
-    await show(query, screen_text(fresh.coins, fresh.pack_pity), screen_kb(), visual="packs")
 
 
 @router.callback_query(CPackCb.filter(F.action == "buy"))
