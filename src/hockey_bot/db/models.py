@@ -161,8 +161,10 @@ class LineupSlot(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     slot: Mapped[str] = mapped_column(String(2), primary_key=True)
-    user_card_id: Mapped[int] = mapped_column(
-        ForeignKey("user_cards.id", ondelete="CASCADE"), unique=True
+    user_card_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_cards.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=True,
     )
 
 
