@@ -575,18 +575,21 @@ CRAFT_SHOP_CARDS = (
 CRAFT_COIN_REWARDS = {
     "обычная": 10,
     "редкая": 25,
+    "мифическая": 35,
     "элитная": 50,
 }
+
 
 def craft_coin_reward(base_ovr: int) -> int:
     if 65 <= base_ovr <= 69:
         return CRAFT_COIN_REWARDS["обычная"]
-    if 70 <= base_ovr <= 79:
+    if 70 <= base_ovr <= 74:
         return CRAFT_COIN_REWARDS["редкая"]
+    if 75 <= base_ovr <= 79:
+        return CRAFT_COIN_REWARDS["мифическая"]
     if 80 <= base_ovr <= 85:
         return CRAFT_COIN_REWARDS["элитная"]
     return 0
-
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)
 DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
@@ -1215,47 +1218,42 @@ SUPPORT_FAN_REWARD = (("pack", "pick74"),)
 # player in full), then a card of that tier. Pools are the usual pack cards by base OVR (stand-ins
 # until the pack series is drawn). Pity: a pack after PACK_PITY_EVERY - 1 packs in a row without
 # an elite card always has one; the counter is shown in the shop.
-PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collection, min, max OVR)
+PACK_TIERS: dict[str, tuple[str, str, int, int]] = {
     "common": ("обычная", "default", 65, 69),
-    "rare": ("редкая", "default", 70, 79),
+    "rare": ("редкая", "default", 70, 74),
+    "mythic": ("мифическая", "default", 75, 79),
     "elite": ("элитная", "default", 80, 85),
 }
+
 RANDOM_PACKS = {
     "common": {
         "title": "Обычный пак",
         "price": 500,
         "odds": {
-            "common": 75,
-            "rare": 20,
-            "elite": 5,
+            "common": 55,
+            "rare": 40,
+            "mythic": 4,
+            "elite": 1,
         },
     },
     "rare": {
         "title": "Редкий пак",
         "price": 1200,
         "odds": {
-            "rare": 85,
-            "elite": 15,
+            "rare": 80,
+            "mythic": 15,
+            "elite": 5,
         },
     },
     "elite": {
         "title": "Элитный пак",
         "price": 3500,
         "odds": {
-            "rare": 65,
-            "elite": 35,
+            "mythic": 75,
+            "elite": 25,
         },
     },
 }
-COIN_PACKS: dict[str, dict] = {  # odds per card, in percent; they add up to 100
-    "common": {"title": "Обычный пак", "price": 450, "cards": 3,
-               "odds": {"common": 78.5, "rare": 18, "elite": 2, "live": 1, "totw": 0.5}},
-    "rare": {"title": "Редкий пак", "price": 1200, "cards": 3,
-             "odds": {"common": 35, "rare": 50, "elite": 10, "live": 3, "totw": 1.8, "tots": 0.2}},
-    "elite": {"title": "Элитный пак", "price": 3000, "cards": 3,
-              "odds": {"common": 0, "rare": 58, "elite": 30, "live": 6, "totw": 4.5, "totm": 0.5,
-                       "tots": 1}},
-}  # fmt: skip
 PACK_PITY_TIER = "elite"
 PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure
 
