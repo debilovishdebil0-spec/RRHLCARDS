@@ -1,12 +1,14 @@
 """Private chat controls for operators configured through ADMIN_IDS."""
+import shlex
 from aiogram import F, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
-from hockey_bot.game import admin
+from hockey_bot.game import admin, promos as promo_service
 from hockey_bot.game.errors import GameError
 
 HELP = (
+    "/creat_promo количество_монет количество_активаций\n"
     "Управление игрой\n"
     "/find_player ник\n"
     "/give_coins #номер сумма\n"
@@ -26,6 +28,50 @@ def build_router(admin_ids: frozenset[int]) -> Router:
     @router.message(Command("admin"))
     async def help_screen(message: Message) -> None:
         await message.answer(HELP)
+
+    @router.message(Command("creat_promo"))
+    async def create_promo(message: Message, command: CommandObject, sf) -> None:
+        try:
+            args = shlex.split(command.args or "")
+
+            if len(args) != 2:
+                raise ValueError
+
+            coins = int(args[0])
+            max_uses = int(args[1])
+
+        except ValueError:
+            await message.answer(
+                "Неверный формат.\n\n"
+                "Пример:\n"
+                "<code>/creat_promo 1000 50</code>\n\n"
+                "Первое число — количество монет.\n"
+                "Второе число — количество активаций."
+            )
+            return
+
+        if not message.from_user:
+            return
+
+        try:
+            async with sf() as session, session.begin():
+                promo = await promo_service.create(
+                    session,
+                    coins,
+                    max_uses,
+                    message.from_user.id,
+                )
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        await message.answer(
+            "✅ <b>Промокод создан!</b>\n\n"
+            f"Код: <code>{promo.code}</code>\n"
+            f"Награда: <b>{promo.coins} монет</b>\n"
+            f"Активаций: <b>{promo.max_uses}</b>"
+        )
 
     @router.message(Command("find_player"))
     async def find_player(message: Message, command: CommandObject, sf) -> None:
