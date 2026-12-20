@@ -917,16 +917,16 @@ SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = (
 # Exact base prices by the card's final OVR.
 SHOP_CARD_PRICE = {
     **dict.fromkeys(range(65, 70), 700),
-    **dict.fromkeys(range(70, 73), 1100),
-    **dict.fromkeys(range(73, 76), 1400),
-    **dict.fromkeys(range(76, 79), 1800),
-    79: 1900,
-    80: 2100,
-    81: 2300,
-    82: 2700,
-    83: 3000,
-    84: 3500,
-    85: 5000,
+    **dict.fromkeys(range(70, 73), 1300),
+    **dict.fromkeys(range(73, 76), 1700),
+    **dict.fromkeys(range(76, 79), 2100),
+    79: 2500,
+    80: 2700,
+    81: 3000,
+    82: 4000,
+    83: 5000,
+    84: 7000,
+    85: 10000,
 }
 # free daily gift: a calendar, nothing random. The same gift for everyone on a Moscow day,
 # shown before taking it; the week repeats. (kind, value) by weekday, Monday first.
