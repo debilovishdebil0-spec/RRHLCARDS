@@ -31,40 +31,110 @@ def next_reset(now: datetime) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC) - MSK
 
 
-def card_price(base_ovr: int) -> int:
-    prices = economy.SHOP_CARD_PRICE
-    return prices.get(
-        base_ovr, prices[max(prices)] if base_ovr > max(prices) else prices[min(prices)]
-    )
+@dataclass(frozen=True, slots=True)
+class DailyOffer:
+    template: CardTemplate
+    level: int
+
+    @property
+    def ovr(self) -> int:
+        return self.template.base_ovr + self.level
 
 
-def _pick(pool: list[CardTemplate], day: date, slot: int) -> CardTemplate | None:
-    """The card of a slot on a day: a fixed rotation over the catalog, the same for everyone."""
+def card_price(ovr: int) -> int:
+    try:
+        return economy.SHOP_CARD_PRICE[ovr]
+    except KeyError as exc:
+        raise GameError(
+            f"Для OVR {ovr} нет цены в магазине."
+        ) from exc
+
+
+def _pick(
+    pool: list[DailyOffer],
+    day: date,
+    slot: int,
+) -> DailyOffer | None:
+    """The same daily offer for everyone."""
     if not pool:
         return None
-    digest = hashlib.sha256(f"shop:{day.isoformat()}:{slot}".encode()).digest()
-    return pool[int.from_bytes(digest[:8], "big") % len(pool)]
+
+    digest = hashlib.sha256(
+        f"shop:{day.isoformat()}:{slot}".encode()
+    ).digest()
+
+    return pool[
+        int.from_bytes(digest[:8], "big") % len(pool)
+    ]
 
 
-async def daily_cards(session: AsyncSession, now: datetime, with_plus: bool) -> list[CardTemplate]:
+async def daily_cards(
+    session: AsyncSession,
+    now: datetime,
+) -> list[DailyOffer]:
     day = msk_day(now)
-    rows = list(
+
+    templates = list(
         (
             await session.scalars(
                 select(CardTemplate)
-                .where(CardTemplate.collection == "default", CardTemplate.enabled.is_(True))
+                .where(
+                    CardTemplate.collection == "default",
+                    CardTemplate.enabled.is_(True),
+                )
                 .order_by(CardTemplate.id)
             )
         ).all()
     )
-    slots = list(economy.SHOP_DAILY_SLOTS) + ([economy.SHOP_PLUS_SLOT] if with_plus else [])
-    out: list[CardTemplate] = []
-    for i, (lo, hi) in enumerate(slots):
-        pool = [t for t in rows if lo <= t.base_ovr <= hi and t not in out]
-        tpl = _pick(pool, day, i)
-        if tpl is not None:
-            out.append(tpl)
-    return out
+
+    variants: list[DailyOffer] = []
+
+    for tpl in templates:
+        # Goalies and cards with OVR 80+ cannot be upgraded.
+        if tpl.position == "G" or tpl.base_ovr >= 80:
+            max_level = 0
+        else:
+            max_level = min(
+                economy.MAX_LEVEL,
+                80 - tpl.base_ovr,
+            )
+
+        for level in range(max_level + 1):
+            offer = DailyOffer(
+                template=tpl,
+                level=level,
+            )
+
+            if 65 <= offer.ovr <= 85:
+                variants.append(offer)
+
+    result: list[DailyOffer] = []
+    used_templates: set[str] = set()
+
+    for i, (low, high) in enumerate(economy.SHOP_DAILY_SLOTS):
+        pool = [
+            offer
+            for offer in variants
+            if low <= offer.ovr <= high
+            and offer.template.id not in used_templates
+        ]
+
+        selected = _pick(pool, day, i)
+
+        # Fallback if a particular OVR range has no available cards.
+        if selected is None:
+            fallback = [
+                offer
+                for offer in variants
+                if offer.template.id not in used_templates
+            ]
+            selected = _pick(fallback, day, i + 10)
+
+        if selected is not None:
+            result.append(selected)
+            used_templates.add(selected.template.id)
+
+    return result
 
 
 async def bought_today(session: AsyncSession, user_id: int, now: datetime) -> set[int]:
@@ -79,20 +149,60 @@ async def bought_today(session: AsyncSession, user_id: int, now: datetime) -> se
     return {int(k[len(prefix) :]) for k in keys if k[len(prefix) :].isdigit()}
 
 
-async def buy_daily(session: AsyncSession, user: User, slot: int, now: datetime):
-    """Buy one daily card (each once a day). The card was on the screen before paying."""
+async def buy_daily(
+    session: AsyncSession,
+    user: User,
+    slot: int,
+    now: datetime,
+):
+    """Buy the exact daily card version shown in the shop."""
     is_plus = await plus.is_plus(session, user.id, now)
-    cards = await daily_cards(session, now, is_plus)
-    if not 0 <= slot < len(cards):
-        raise NotFound("Этой карты сегодня нет в магазине.")
-    tpl = cards[slot]
-    key = f"shop:{msk_day(now).isoformat()}:{slot}"
-    if not await grant_once(session, user.id, key, {"template": tpl.id}):
-        raise AlreadyDone("Эту карту дня вы уже купили. Новые карты в 00:00 МСК.")
-    price = plus.price(sales.price(card_price(tpl.base_ovr), "shop", now), is_plus)
-    await change_coins(session, user.id, -price, "shop_card", key)
-    return await add_card(session, user.id, tpl.id, source=key[:48]), price
 
+    offers = await daily_cards(session, now)
+
+    if not 0 <= slot < len(offers):
+        raise NotFound("Этой карты сегодня нет в магазине.")
+
+    offer = offers[slot]
+    tpl = offer.template
+
+    key = f"shop:{msk_day(now).isoformat()}:{slot}"
+
+    if not await grant_once(
+        session,
+        user.id,
+        key,
+        {
+            "template": tpl.id,
+            "level": offer.level,
+        },
+    ):
+        raise AlreadyDone(
+            "Эту карту дня вы уже купили. Новые карты в 00:00 МСК."
+        )
+
+    price = plus.price(
+        sales.price(card_price(offer.ovr), "shop", now),
+        is_plus,
+    )
+
+    await change_coins(
+        session,
+        user.id,
+        -price,
+        "shop_card",
+        key,
+    )
+
+    card = await add_card(
+        session,
+        user.id,
+        tpl.id,
+        source=key[:48],
+        level=offer.level,
+    )
+
+    return card, price
 
 # --- free daily gift (a calendar: nothing random) ----------------------------------------------
 def gift_ready(keys: set[str], now: datetime) -> bool:
@@ -279,7 +389,7 @@ class ShopView:
     reset_at: datetime
     coins: int
     is_plus: bool
-    cards: list[CardTemplate]
+    cards: list[DailyOffer]
     prices: list[int]
     bought: set[int]
     gift_ready: bool
@@ -299,7 +409,7 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
     from hockey_bot.game import giftweek, hyper, live, packs, transfers
 
     is_plus = await plus.is_plus(session, user.id, now)
-    cards = await daily_cards(session, now, is_plus)
+    cards = await daily_cards(session, now)
     keys = set(
         (
             await session.scalars(
@@ -317,7 +427,8 @@ async def view(session: AsyncSession, user: User, now: datetime) -> ShopView:
         is_plus=is_plus,
         cards=cards,
         prices=[
-            plus.price(sales.price(card_price(t.base_ovr), "shop", now), is_plus) for t in cards
+            plus.price(sales.price(card_price(offer.ovr), "shop", now), is_plus)
+            for offer in cards
         ],
         bought=await bought_today(session, user.id, now),
         gift_ready=gift_ready(keys, now),
