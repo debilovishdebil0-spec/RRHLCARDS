@@ -67,11 +67,14 @@ async def on_lineup(query: CallbackQuery, sf, user: User) -> None:
 @router.callback_query(SlotCb.filter())
 async def on_slot(query: CallbackQuery, callback_data: SlotCb, sf, user: User) -> None:
     slot, page = callback_data.slot, max(0, callback_data.page)
-    async with sf() as session:
-        current = (await cards.get_lineup(session, user.id)).get(slot)
-        items, total = await cards.list_cards(
-            session, user.id, page * PER_PAGE, PER_PAGE, for_slot=slot
-        )
+    async with sf() as session, session.begin():
+    await cards.repair_lineup(session, user.id)
+
+    current = (await cards.get_lineup(session, user.id)).get(slot)
+
+    items, total = await cards.list_cards(
+        session, user.id, page * PER_PAGE, PER_PAGE, for_slot=slot
+    )
     await query.answer()
     title = texts.SLOT_NAMES.get(slot, slot)
     text = f"<b>{slot} · {title}</b>\nВыберите игрока. Подходящие позиции — в начале списка."
