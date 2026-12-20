@@ -913,27 +913,26 @@ GS_CARDS = (
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------
 # Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; FACEOFF+
 # adds a 4th. (min base OVR, max base OVR) per slot.
+# Three daily cards: low, medium and high OVR.
 SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = (
-    (65, 75),
-    (65, 75),
-    (65, 75),
-    (65, 75),
-    (65, 75),
-    (65, 75),
+    (65, 72),
+    (73, 78),
+    (79, 85),
 )
-SHOP_PLUS_SLOT = (72, 75)
-# a daily card is cheaper than a choice of any card of the same OVR
+
+# Exact base prices by the card's final OVR.
 SHOP_CARD_PRICE = {
-    66: 150,
-    67: 170,
-    68: 200,
-    69: 240,
-    70: 350,
-    71: 500,
-    72: 750,
-    73: 1200,
-    74: 1700,
-    75: 2500,
+    **dict.fromkeys(range(65, 70), 700),
+    **dict.fromkeys(range(70, 73), 1100),
+    **dict.fromkeys(range(73, 76), 1400),
+    **dict.fromkeys(range(76, 79), 1800),
+    79: 1900,
+    80: 2100,
+    81: 2300,
+    82: 2700,
+    83: 3000,
+    84: 3500,
+    85: 5000,
 }
 # free daily gift: a calendar, nothing random. The same gift for everyone on a Moscow day,
 # shown before taking it; the week repeats. (kind, value) by weekday, Monday first.
