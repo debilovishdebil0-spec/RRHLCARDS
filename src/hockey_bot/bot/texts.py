@@ -1554,11 +1554,19 @@ def shop_text(view, waiting: int, now) -> str:
         ]
     lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
     for i, (offer, price) in enumerate(
-    zip(view.cards, view.prices, strict=False)
-):
-    t = offer.template
-    done = " · куплено" if i in view.bought else ""
-    upgrade = f" · улучшение +{offer.level}" if offer.level else ""
+        zip(view.cards, view.prices, strict=False)
+    ):
+        t = offer.template
+        done = " · куплено" if i in view.bought else ""
+        upgrade = f" · улучшение +{offer.level}" if offer.level else ""
+
+        lines.append(
+            f"{i + 1}. "
+            + pos_icon(t.position)
+            + f"<b>{escape(credits.name(t.last_name))}</b> · "
+            + f"{t.position} · OVR <b>{offer.ovr}</b>{upgrade}"
+            + f" · {escape(t.club_ru)} · {price} {coins_word(price)}{done}"
+        )
 
     lines.append(
         f"{i + 1}. "
