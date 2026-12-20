@@ -20,6 +20,7 @@ from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import Creator, RewardGrant, User
 from hockey_bot.game import (
     cards,
+    coinpacks,
     contrib,
     creators,
     giveaways,
