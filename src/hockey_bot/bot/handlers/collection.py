@@ -36,8 +36,10 @@ async def _need_side(target, user: User) -> bool:
 
 
 async def _lineup_screen(sf, user_id: int):
-    async with sf() as session:
+    async with sf() as session, session.begin():
+        await cards.repair_lineup(session, user_id)
         lineup = await cards.get_lineup(session, user_id)
+
     return (
         texts.lineup_text(lineup, cards.lineup_strength(lineup)),
         keyboards.lineup(lineup),
