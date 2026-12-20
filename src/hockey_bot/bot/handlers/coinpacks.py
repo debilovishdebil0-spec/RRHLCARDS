@@ -132,7 +132,7 @@ def confirm_kb(kind: str, key: str) -> InlineKeyboardMarkup:
         ]
     )
 
-@router.callback_query(CPackCb.filter(F.action == "buy"))
+@router.callback_query(CPackCb.filter())
 async def on_buy(
     query: CallbackQuery,
     callback_data: CPackCb,
