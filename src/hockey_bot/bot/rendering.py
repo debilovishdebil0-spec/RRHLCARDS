@@ -1291,13 +1291,80 @@ def render_match(text: str) -> bytes:
 # --- cards ------------------------------------------------------------------------------------
 
 
+# Соответствие ID карточек и названий JPG-файлов.
+CARD_IMAGE_KEYS = {
+    "1": "Алиса",
+    "2": "Барсик",
+    "3": "Виталя",
+    "4": "Вкут",
+    "5": "Воевод",
+    "6": "Глаз",
+    "7": "Гусь",
+    "8": "Елен",
+    "9": "ИванСух",
+    "10": "Илья",
+    "11": "Инвизикс",
+    "12": "Каралик",
+    "13": "Китаец",
+    "14": "Коваль",
+    "15": "Красоткин",
+    "16": "Крош",
+    "17": "Кузнецов",
+    "18": "Лейн",
+    "19": "Марат",
+    "20": "Матеус",
+    "21": "Немос",
+    "22": "Оскар",
+    "23": "Пантера",
+    "24": "Ребо",
+    "25": "Редакт",
+    "26": "Рон",
+    "27": "Руслан",
+    "28": "Санти",
+    "29": "Сисибой",
+    "30": "Скакндал",
+    "31": "Сохат",
+    "32": "Стивен",
+    "33": "ТарТар",
+    "34": "Тимур",
+    "35": "Точка",
+    "36": "Фома",
+    "37": "Фрикмен",
+    "38": "Фундук",
+    "39": "Хых",
+    "40": "Чмочник",
+    "41": "Ягр",
+}
+
+
+def card_asset_name(template_id: str, level: int) -> str:
+    """Find a custom JPG for the card and its upgrade level."""
+    image_key = CARD_IMAGE_KEYS.get(str(template_id))
+
+    if image_key:
+        names = [f"{image_key}{level}.jpg"]
+
+        if level > 0:
+            names.append(f"{image_key}0.jpg")
+
+        for name in names:
+            for folder in ("render_cards", "season_cards"):
+                path = project_root() / "data" / folder / name
+                if path.is_file():
+                    return name
+
+    return asset_name(template_id, level)
+
+
 def card_picture(template_id: str, level: int) -> bytes | None:
-    """The card's own picture file (JPEG) at a level, or None if it is not shipped."""
-    name = asset_name(template_id, level)
+    """The card's own picture file at a level, or None if it is not shipped."""
+    name = card_asset_name(template_id, level)
+
     for folder in ("render_cards", "season_cards"):
         path = project_root() / "data" / folder / name
         if path.is_file():
             return path.read_bytes()
+
     return None
 
 
@@ -1322,7 +1389,7 @@ def _tile_bytes(name: str, width: int, height: int) -> tuple[bytes, tuple[int, i
 
 
 def card_tile(card, width: int, height: int) -> Image.Image:
-    cached = _tile_bytes(asset_name(card.template_id, card.level), width, height)
+    cached = _tile_bytes(card_asset_name(card.template_id, card.level), width, height)
     try:
         if cached is None:
             raise OSError("no picture")
