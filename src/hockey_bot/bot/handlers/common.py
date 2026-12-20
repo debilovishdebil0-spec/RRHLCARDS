@@ -286,7 +286,7 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
             query,
             cooldown_text,
             keyboards.back_to_menu(),
-            visual="packs",
+            visual=None,
         )
         return
 
@@ -295,7 +295,7 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
             query,
             unavailable_text,
             keyboards.back_to_menu(),
-            visual="packs",
+            visual=None,
         )
         return
 
@@ -308,6 +308,14 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
         )
         return
 
+    await show(
+        query,
+        "🎁 <b>Ваша карта скоро появится!</b>",
+        visual="packs",
+    )
+
+    await asyncio.sleep(5)
+    
     result_text = (
         "🎁 <b>Ежедневный дроп!</b>\n\n"
         f"{texts.card_line(card)}\n\n"
