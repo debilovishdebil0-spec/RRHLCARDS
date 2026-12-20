@@ -257,6 +257,20 @@ async def _drop(message: Message) -> None:
 
 
 async def show(target, text, markup=None, *, visual="screen", cards=None):
+    """Show a screen; Telegram flood control is logged and told to the player, not raised."""
+    try:
+        return await _show(target, text, markup, visual=visual, cards=cards)
+    except TelegramRetryAfter as exc:
+        log.warning("telegram flood control", extra={"retry_after": exc.retry_after})
+        if isinstance(target, CallbackQuery):
+            try:
+                await target.answer(f"Telegram просит подождать {exc.retry_after} с", show_alert=False)
+            except Exception:
+                pass
+        return None
+
+
+async def _show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
         return
