@@ -347,6 +347,10 @@ async def upgrade_card(
         raise GameError("HYPER-карта растёт сама: +1 за каждые 100 матчей.")
     if card.is_live:
         raise GameError("LIVE-карту не улучшить: её уровень — форма реального игрока.")
+    if card.position == "G":
+        raise GameError("Карточки вратарей нельзя улучшать.")
+    if card.ovr >= 80:
+        raise GameError("Карточки с рейтингом 80 и выше нельзя улучшать.")
     if card.level >= economy.MAX_LEVEL:
         raise GameError("Карточка уже на максимальном уровне +5.")
     need = economy.UPGRADE_XP[card.level]
