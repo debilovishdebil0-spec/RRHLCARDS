@@ -276,8 +276,18 @@ async def list_cards(
 
 
 async def repair_lineup(session: AsyncSession, user_id: int) -> None:
-    """Repair old lineups after card catalog positions have changed."""
+    """Repair invalid lineup cards without refilling intentionally empty slots."""
     await lock_user(session, user_id)
+
+    slot_rows = (
+        await session.scalars(
+            select(LineupSlot).where(LineupSlot.user_id == user_id)
+        )
+    ).all()
+
+    intentionally_empty = {
+        row.slot for row in slot_rows if row.user_card_id is None
+    }
 
     current_rows = (
         await session.execute(
@@ -301,7 +311,6 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
     assigned: dict[str, OwnedCard] = {}
     used_ids: set[int] = set()
 
-    # Keep every suitable card in its current slot.
     for slot, card, tpl in current_rows:
         owned_card = _owned(card, tpl)
 
@@ -313,19 +322,17 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
             assigned[slot] = owned_card
             used_ids.add(owned_card.id)
 
-    # Fill broken and empty slots using cards already in the player's collection.
     for slot in SLOTS:
-        if slot in assigned:
+        if slot in assigned or slot in intentionally_empty:
             continue
 
         candidates = [
             card
             for card in owned
-            if (
-                card.id not in used_ids
-                and slot_accepts(slot, card.position)
-            )
+            if card.id not in used_ids
+            and slot_accepts(slot, card.position)
         ]
+
         if not candidates:
             continue
 
@@ -340,18 +347,22 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
 
         assigned[slot] = chosen
         used_ids.add(chosen.id)
-        
-    old_ids = {
-        slot: card.id
-        for slot, card, _ in current_rows
+
+    old_state = {
+        row.slot: row.user_card_id
+        for row in slot_rows
     }
-    new_ids = {
+
+    new_state = {
         slot: card.id
         for slot, card in assigned.items()
     }
 
-    # Change only the lineup. Inventory and card progress remain untouched.
-    if old_ids != new_ids:
+    new_state.update({
+        slot: None for slot in intentionally_empty
+    })
+
+    if old_state != new_state:
         await session.execute(
             delete(LineupSlot).where(LineupSlot.user_id == user_id)
         )
@@ -364,6 +375,15 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
                 user_card_id=card.id,
             )
             for slot, card in assigned.items()
+        )
+
+        session.add_all(
+            LineupSlot(
+                user_id=user_id,
+                slot=slot,
+                user_card_id=None,
+            )
+            for slot in intentionally_empty
         )
 
         await session.flush()
@@ -446,50 +466,128 @@ def lineup_strength(lineup: dict[str, OwnedCard]) -> float | None:
         return None
 
 
-async def set_slot(session: AsyncSession, user_id: int, slot: str, card_id: int) -> None:
-    """Put a card into a slot. If the card already plays elsewhere, the two cards swap."""
+async def set_slot(
+    session: AsyncSession,
+    user_id: int,
+    slot: str,
+    card_id: int,
+) -> None:
+    """Put a card into a slot; swap cards when the destination is occupied."""
     if slot not in SLOTS:
         raise GameError("Неизвестная позиция.")
+
     await lock_user(session, user_id)
+
     card = await get_card(session, user_id, card_id)
+
     if not slot_accepts(slot, card.position):
         if slot == "G":
             raise GameError("На позицию вратаря можно поставить только вратаря.")
         raise GameError("Вратаря нельзя поставить полевым игроком.")
+
     current = {
         row.slot: row
         for row in (
-            await session.scalars(select(LineupSlot).where(LineupSlot.user_id == user_id))
+            await session.scalars(
+                select(LineupSlot).where(LineupSlot.user_id == user_id)
+            )
         ).all()
     }
-    old_slot = next((s for s, row in current.items() if row.user_card_id == card_id), None)
+
+    old_slot = next(
+        (s for s, row in current.items() if row.user_card_id == card_id),
+        None,
+    )
+
     if old_slot == slot:
         raise AlreadyDone("Эта карточка уже стоит на этой позиции.")
-    displaced = current.get(slot)
+
+    destination = current.get(slot)
+    displaced_card = None
+
+    if old_slot and destination is not None and destination.user_card_id is not None:
+        displaced_card = await get_card(
+            session,
+            user_id,
+            destination.user_card_id,
+        )
+
+        if not slot_accepts(old_slot, displaced_card.position):
+            raise GameError(
+                "Нельзя поменять местами вратаря и полевого игрока."
+            )
+
+    slots_to_clear = [
+        s for s in (slot, old_slot) if s is not None
+    ]
+
     await session.execute(
         delete(LineupSlot).where(
-            LineupSlot.user_id == user_id, LineupSlot.slot.in_([s for s in (slot, old_slot) if s])
+            LineupSlot.user_id == user_id,
+            LineupSlot.slot.in_(slots_to_clear),
         )
     )
     await session.flush()
-    session.add(LineupSlot(user_id=user_id, slot=slot, user_card_id=card_id))
-    if old_slot and displaced is not None:
-        displaced_card = await get_card(session, user_id, displaced.user_card_id)
-        if slot_accepts(old_slot, displaced_card.position):
+
+    session.add(
+        LineupSlot(
+            user_id=user_id,
+            slot=slot,
+            user_card_id=card_id,
+        )
+    )
+
+    if old_slot is not None:
+        if displaced_card is not None:
             session.add(
-                LineupSlot(user_id=user_id, slot=old_slot, user_card_id=displaced.user_card_id)
+                LineupSlot(
+                    user_id=user_id,
+                    slot=old_slot,
+                    user_card_id=displaced_card.id,
+                )
             )
         else:
-            raise GameError("Нельзя поменять местами вратаря и полевого игрока.")
+            session.add(
+                LineupSlot(
+                    user_id=user_id,
+                    slot=old_slot,
+                    user_card_id=None,
+                )
+            )
+
     await session.flush()
 
+async def remove_from_slot(
+    session: AsyncSession,
+    user_id: int,
+    slot: str,
+    card_id: int,
+) -> None:
+    """Remove a card while preserving the slot as intentionally empty."""
+    if slot not in SLOTS:
+        raise GameError("Неизвестная позиция.")
 
-def upgrade_cost(level: int) -> int:
-    """Coins for the next level, with a running sale (the same number on screen and charged)."""
-    from hockey_bot.game import sales
+    await lock_user(session, user_id)
 
-    return sales.price(economy.UPGRADE_COSTS[level], "upgrade")
+    row = await session.scalar(
+        select(LineupSlot)
+        .where(
+            LineupSlot.user_id == user_id,
+            LineupSlot.slot == slot,
+        )
+        .with_for_update()
+    )
 
+    if row is None or row.user_card_id is None:
+        raise AlreadyDone("На этой позиции уже нет карточки.")
+
+    if row.user_card_id != card_id:
+        raise GameError("Карточка уже не стоит на этой позиции. Обновите состав.")
+
+    await get_card(session, user_id, card_id)
+
+    row.user_card_id = None
+    await session.flush()
 
 async def upgrade_card(
     session: AsyncSession, user_id: int, card_id: int, from_level: int
