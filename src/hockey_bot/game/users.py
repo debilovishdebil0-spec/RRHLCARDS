@@ -24,30 +24,52 @@ def clean_display_name(raw: str | None) -> str:
     name = " ".join((raw or "").split())[:32]
     return name or "Игрок"
 
+def clean_username(raw: str | None) -> str | None:
+    username = (raw or "").strip().lstrip("@")
+    return username[:32] or None
 
 async def get_or_create_user(
-    session: AsyncSession, tg_id: int, display_name: str | None
+    session: AsyncSession,
+    tg_id: int,
+    display_name: str | None,
+    username: str | None = None,
 ) -> tuple[User, bool]:
     name = clean_display_name(display_name)
+    handle = clean_username(username)
+
     stmt = (
         insert(User)
-        .values(tg_id=tg_id, display_name=name)
+        .values(
+            tg_id=tg_id,
+            display_name=name,
+            username=handle,
+        )
         .on_conflict_do_nothing(index_elements=[User.tg_id])
         .returning(User.id)
     )
+
     created_id = await session.scalar(stmt)
     user = await session.scalar(select(User).where(User.tg_id == tg_id))
+
     assert user is not None
+
     if created_id is None and (
-        user.display_name != name or user.last_seen_at < datetime.now(UTC) - timedelta(minutes=10)
+        user.display_name != name
+        or user.username != handle
+        or user.last_seen_at < datetime.now(UTC) - timedelta(minutes=10)
     ):
-        # write only when something changed, not on every button press
         await session.execute(
             update(User)
             .where(User.id == user.id)
-            .values(last_seen_at=func.now(), display_name=name)
+            .values(
+                last_seen_at=func.now(),
+                display_name=name,
+                username=handle,
+            )
         )
         user.display_name = name
+        user.username = handle
+
     return user, created_id is not None
 
 
