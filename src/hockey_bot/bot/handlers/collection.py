@@ -521,35 +521,192 @@ async def on_plus_bonus(query: CallbackQuery, sf, user: User) -> None:
 
 
 @router.callback_query(MenuCb.filter(F.action == "sday_live"))
-async def on_live_daily(query: CallbackQuery, sf, user: User) -> None:
-    from hockey_bot.game import live
+@router.callback_query(MenuCb.filter(F.action.startswith("sday_live_ok_")))
+async def on_live_daily(
+    query: CallbackQuery,
+    callback_data: MenuCb,
+    sf,
+    user: User,
+) -> None:
+    from hockey_bot.game import live, sales
+
+    action = callback_data.action
+    now = datetime.now(UTC)
+
+    if action == "sday_live":
+        async with sf() as session:
+            fresh = await session.get(User, user.id)
+            template = await live.daily(session, now)
+
+            if template is None:
+                await query.answer("Сегодня LIVE-карты нет.", show_alert=True)
+                return
+
+            price = sales.price(
+                live.shop_price(template.base_ovr),
+                "shop",
+                now,
+            )
+
+        text = (
+            "🏒 <b>Подтверждение покупки</b>\n\n"
+            f"Карточка: <b>{escape(template.last_name.title())}</b>\n"
+            f"OVR: {template.base_ovr}\n"
+            f"Стоимость: <b>{price} монет</b>\n"
+            f"Ваш баланс: <b>{fresh.coins} монет</b>\n\n"
+            "Подтвердить покупку?"
+        )
+
+        await query.answer()
+        await show(
+            query,
+            text,
+            keyboards.live_daily_confirm(_hash(template.id)),
+            visual="card",
+            cards=[_tile(template)],
+        )
+        return
+
+    expected_hash = action.removeprefix("sday_live_ok_")
 
     try:
         async with sf() as session, session.begin():
-            card, price = await live.buy_daily(session, user.id, datetime.now(UTC))
+            template = await live.daily(session, now)
+
+            if template is None or _hash(template.id) != expected_hash:
+                raise GameError("LIVE-карта дня изменилась. Откройте магазин заново.")
+
+            card, price = await live.buy_daily(
+                session,
+                user.id,
+                now,
+            )
+
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer("Карта ваша")
-    await _show_shop(query, sf, user, f"Куплено: {card.name} · OVR {card.ovr} за {price} монет")
 
+    await query.answer("Карта куплена")
+    await _show_shop(
+        query,
+        sf,
+        user,
+        f"Куплено: {card.name} · OVR {card.ovr} за {price} монет",
+    )
 
 @router.callback_query(MenuCb.filter(F.action.startswith("sday_")))
-async def on_daily_card(query: CallbackQuery, callback_data: MenuCb, sf, user: User) -> None:
+async def on_daily_card(
+    query: CallbackQuery,
+    callback_data: MenuCb,
+    sf,
+    user: User,
+) -> None:
     from hockey_bot.game import shop
 
-    try:
-        async with sf() as session, session.begin():
-            fresh = await session.get(User, user.id, with_for_update=True)
-            card, price = await shop.buy_daily(
-                session, fresh, int(callback_data.action[5:]), datetime.now(UTC)
+    action = callback_data.action
+    now = datetime.now(UTC)
+
+    # Второе нажатие — подтверждение покупки.
+    if action.startswith("sday_ok_"):
+        parts = action.split("_", 3)
+
+        if len(parts) != 4:
+            await query.answer("Кнопка устарела.", show_alert=True)
+            return
+
+        try:
+            index = int(parts[2])
+            expected_hash = parts[3]
+
+            async with sf() as session, session.begin():
+                fresh = await session.get(
+                    User,
+                    user.id,
+                    with_for_update=True,
+                )
+
+                view = await shop.view(session, fresh, now)
+
+                if (
+                    not 0 <= index < len(view.cards)
+                    or index in view.bought
+                    or _hash(view.cards[index].template.id) != expected_hash
+                ):
+                    raise GameError(
+                        "Эта карточка больше недоступна. Откройте магазин заново."
+                    )
+
+                card, price = await shop.buy_daily(
+                    session,
+                    fresh,
+                    index,
+                    now,
+                )
+
+                await quests.track(
+                    session,
+                    fresh,
+                    now,
+                    {"packs": 1},
+                )
+
+        except (GameError, ValueError) as exc:
+            await query.answer(
+                getattr(exc, "message", "Не получилось."),
+                show_alert=True,
             )
-            await quests.track(session, fresh, datetime.now(UTC), {"packs": 1})
-    except (GameError, ValueError) as exc:
-        await query.answer(getattr(exc, "message", "Не получилось."), show_alert=True)
+            return
+
+        await query.answer("Карта куплена")
+        await _show_shop(
+            query,
+            sf,
+            user,
+            f"Куплено: {card.name} · OVR {card.ovr} за {price} монет",
+        )
         return
-    await query.answer("Карта ваша")
-    await _show_shop(query, sf, user, f"Куплено: {card.name} · OVR {card.ovr} за {price} монет")
+
+    # Первое нажатие — только просмотр подтверждения.
+    try:
+        index = int(action.removeprefix("sday_"))
+
+        async with sf() as session:
+            fresh = await session.get(User, user.id)
+            view = await shop.view(session, fresh, now)
+
+        if not 0 <= index < len(view.cards) or index in view.bought:
+            raise GameError("Эта карточка больше недоступна.")
+
+        offer = view.cards[index]
+        price = view.prices[index]
+        template = offer.template
+
+        text = (
+            "🃏 <b>Подтверждение покупки</b>\n\n"
+            f"Игрок: <b>{escape(template.first_name.title())} "
+            f"{escape(template.last_name.title())}</b>\n"
+            f"OVR: {offer.ovr}\n"
+            f"Позиция: {template.position}\n"
+            f"Стоимость: <b>{price} монет</b>\n"
+            f"Ваш баланс: <b>{fresh.coins} монет</b>\n\n"
+            "Подтвердить покупку?"
+        )
+
+    except (GameError, ValueError) as exc:
+        await query.answer(
+            getattr(exc, "message", "Не получилось."),
+            show_alert=True,
+        )
+        return
+
+    await query.answer()
+    await show(
+        query,
+        text,
+        keyboards.daily_card_confirm(index, _hash(template.id)),
+        visual="card",
+        cards=[_tile(template, offer.level)],
+    )
 
 
 @router.callback_query(MenuCb.filter(F.action == "shop_tiers"))
@@ -619,7 +776,7 @@ async def on_craft_shop_action(
                 + f"Клуб: {escape(template.club_ru)}\n\n"
                 + f"Цена: {price} крафт-коинов\n"
                 + f"Ваш баланс: {fresh.craft_coins} крафт-коинов\n\n"
-                + "Купить эту карточку?"
+                + "Нажмите «Продолжить», чтобы перейти к подтверждению покупки."
             )
 
             await query.answer()
@@ -627,6 +784,44 @@ async def on_craft_shop_action(
                 query,
                 text,
                 keyboards.craft_shop_preview(index, price),
+                visual="card",
+                cards=[_tile(template)],
+            )
+            return
+
+        if len(parts) == 4 and parts[1] == "confirm":
+            index = int(parts[2])
+            action_key = parts[3]
+
+            if not 0 <= index < len(economy.CRAFT_SHOP_CARDS):
+                raise GameError("Эта карточка больше не продаётся.")
+
+            template_id, price = economy.CRAFT_SHOP_CARDS[index]
+
+            async with sf() as session:
+                template = await session.get(CardTemplate, template_id)
+                fresh = await session.get(User, user.id)
+
+            if template is None or not template.enabled:
+                raise GameError("Карточка больше недоступна.")
+
+            text = (
+                "🃏 <b>Подтверждение покупки</b>\n\n"
+                f"Игрок: <b>{escape(template.first_name.title())} "
+                f"{escape(template.last_name.title())}</b>\n"
+                f"OVR: {template.base_ovr}\n"
+                f"Позиция: {template.position}\n"
+                f"Клуб: {escape(template.club_ru)}\n\n"
+                f"Стоимость: <b>{price} крафт-коинов</b>\n"
+                f"Ваш баланс: <b>{fresh.craft_coins} крафт-коинов</b>\n\n"
+                "Подтвердить покупку?"
+            )
+
+            await query.answer()
+            await show(
+                query,
+                text,
+                keyboards.craft_shop_confirm(index, price, action_key),
                 visual="card",
                 cards=[_tile(template)],
             )
@@ -745,6 +940,56 @@ async def on_pack(query: CallbackQuery, callback_data: PackCb, sf, user: User) -
             query,
             "\n".join(lines),
             keyboards.pack_preview(kind),
+            visual="pack_preview",
+        )
+        return
+
+    if callback_data.action == "confirm":
+        kind = callback_data.kind
+
+        from hockey_bot.game import sales
+
+        if kind in economy.SHOP_PRICES:
+            price = sales.price(economy.SHOP_PRICES[kind], "shop")
+        else:
+            promo = next(
+                (
+                    item
+                    for item in economy.promos()
+                    if item["kind"] == kind
+                ),
+                None,
+            )
+
+            if promo is None:
+                await query.answer("Этот пак больше недоступен.", show_alert=True)
+                return
+
+            price = sales.price(promo["price"], "shop")
+
+        if kind not in economy.PICKS:
+            await query.answer("Этот пак больше недоступен.", show_alert=True)
+            return
+
+        async with sf() as session:
+            fresh = await session.get(User, user.id)
+
+        title = economy.PICKS[kind][0]
+
+        text = (
+            "🎁 <b>Подтверждение покупки</b>\n\n"
+            f"Пак: <b>{title}</b>\n"
+            f"Стоимость: <b>{price} монет</b>\n"
+            f"Ваш баланс: <b>{fresh.coins} монет</b>\n\n"
+            "После покупки вы сможете выбрать карточку из этого пака.\n\n"
+            "Подтвердить списание монет?"
+        )
+
+        await query.answer()
+        await show(
+            query,
+            text,
+            keyboards.pack_confirm(kind, callback_data.key),
             visual="pack_preview",
         )
         return
