@@ -96,7 +96,7 @@ def random_odds_text(kind: str) -> str:
     table = economy.RANDOM_PACKS[kind]["odds"]
     parts = []
 
-    for tier in ("common", "rare", "elite"):
+    for tier in ("common", "rare", "mythic", "elite"):
         chance = table.get(tier, 0)
         if chance:
             title = economy.PACK_TIERS[tier][0]
