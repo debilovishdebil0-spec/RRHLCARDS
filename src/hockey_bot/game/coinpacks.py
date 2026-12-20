@@ -118,7 +118,7 @@ async def open_random_pack(
         raise GameError("Такого пака нет.")
 
     table = config["odds"]
-    allowed = {"common", "rare", "elite"}
+    allowed = {"common", "rare", "mythic", "elite"}
 
     if set(table) - allowed:
         raise GameError("В паке указана неизвестная редкость.")
@@ -135,7 +135,7 @@ async def open_random_pack(
     point = rng.random() * 100
     selected_tier = None
 
-    for tier in ("common", "rare", "elite"):
+    for tier in ("common", "rare", "mythic", "elite"):
         point -= table.get(tier, 0)
 
         if point < 0:
@@ -214,7 +214,7 @@ async def open_reward_pack(
     table = config["odds"]
 
     if (
-        set(table) - {"common", "rare", "elite"}
+        set(table) - {"common", "rare", "mythic", "elite"}
         or sum(table.values()) != 100
     ):
         raise GameError("Некорректные вероятности пака.")
@@ -231,7 +231,7 @@ async def open_reward_pack(
     point = rng.random() * 100
     tier = "elite"
 
-    for candidate in ("common", "rare", "elite"):
+    for candidate in ("common", "rare", "mythic", "elite"):
         point -= table.get(candidate, 0)
         if point < 0:
             tier = candidate
