@@ -20,7 +20,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import (
@@ -42,17 +42,7 @@ PROMPT_MINUTES = 15  # a bare number after «Новый обмен» is a Telegr
 
 
 def lock_reason(card: OwnedCard, owner_matches: int, now: datetime | None = None) -> str | None:
-    """Why the card cannot be traded now, or None."""
-    if card.collection in economy.TRADE_LOCKED_COLLECTIONS:
-        return "эксклюзивная карточка — не обменивается"
-    until = economy.TRADE_LOCKED_UNTIL.get(card.collection)
-    if until:
-        end = datetime.fromisoformat(until)
-        if (now or datetime.now(UTC)) < end:
-            return f"обмен откроется после ивента, {end + timedelta(hours=3):%d.%m}"
-    left = card.acquired_matches + economy.TRADE_MIN_MATCHES - owner_matches
-    if left > 0:
-        return f"обмен откроется через {left} матч(ей)"
+    """Все карточки можно обменивать сразу после получения."""
     return None
 
 
@@ -81,8 +71,6 @@ async def _check(session: AsyncSession, user: User, card_id: int, lock: bool = F
     row, card = await _owned_card(session, card_id, lock)
     if row.user_id != user.id:
         raise Forbidden(f"{card.short_name} уже не у владельца.")
-    if await _in_lineup(session, card_id):
-        raise GameError(f"{card.short_name} стоит в составе — сначала замените его.")
     reason = lock_reason(card, user.matches_played)
     if reason:
         raise GameError(f"{card.short_name}: {reason}.")
@@ -97,11 +85,8 @@ async def tradable_cards(session: AsyncSession, user: User) -> list[OwnedCard]:
             .where(UserCard.user_id == user.id)
         )
     ).all()
-    out = []
-    for row, tpl in rows:
-        card = _owned(row, tpl)
-        if lock_reason(card, user.matches_played) is None and not await _in_lineup(session, row.id):
-            out.append(card)
+
+    out = [_owned(row, tpl) for row, tpl in rows]
     out.sort(key=lambda c: (-c.ovr, c.last_name, c.id))
     return out
 
@@ -343,6 +328,12 @@ async def _swap(session: AsyncSession, trade: Trade, now: datetime) -> None:
     except GameError:
         trade.from_ready = trade.to_ready = False
         raise
+    # Убираем карточки из составов перед передачей новому владельцу.
+    moved = give_ids + take_ids
+    if moved:
+        await session.execute(
+            delete(LineupSlot).where(LineupSlot.user_card_id.in_(moved))
+        )
     try:
         for payer, payee, coins in (
             (owner, partner, trade.from_coins),
@@ -360,7 +351,6 @@ async def _swap(session: AsyncSession, trade: Trade, now: datetime) -> None:
         row.trophies = 0
         row.source = f"trade:{trade.id}"
     trade.status, trade.done_at = "done", now
-    moved = give_ids + take_ids
     others = select(TradeItem.trade_id).where(
         TradeItem.card_id.in_(moved), TradeItem.trade_id != trade.id
     )
