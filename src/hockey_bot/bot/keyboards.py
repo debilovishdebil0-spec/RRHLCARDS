@@ -657,7 +657,13 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
             )
         )
 
-    if card.level < economy.MAX_LEVEL and not card.is_hyper and not card.is_live:
+if (
+    card.level < economy.MAX_LEVEL
+    and not card.is_hyper
+    and not card.is_live
+    and card.position != "G"
+    and card.ovr < 80
+):
         from hockey_bot.game.cards import upgrade_cost
 
         cost = upgrade_cost(card.level)
