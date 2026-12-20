@@ -28,6 +28,18 @@ log = logging.getLogger(__name__)
 _FILE_IDS: OrderedDict[str, str] = OrderedDict()
 _FILE_IDS_MAX = 4000
 
+PHOTO_VISUALS = frozenset({
+    "menu",
+    "shop",
+    "collection",
+    "lineup",
+    "candidates",
+    "card",
+    "pack_preview",
+    "packs",
+    "offer",
+    "rival",
+})
 
 def screen_key(text: str, visual: str, cards) -> str:
     """Same caption + screen + cards -> same picture, so Telegram's file_id can be reused."""
@@ -274,6 +286,9 @@ async def _show(target, text, markup=None, *, visual="screen", cards=None):
     message = target.message if isinstance(target, CallbackQuery) else target
     if not isinstance(message, Message):
         return
+    if visual not in PHOTO_VISUALS:
+        visual = None
+        cards = None
     started = time.perf_counter()
     edit = isinstance(target, CallbackQuery)
     # Historical match boards stay intact, including boards sent before this update.
@@ -358,35 +373,48 @@ async def _show(target, text, markup=None, *, visual="screen", cards=None):
         )
 
 
-async def edit_screen(bot, chat_id: int, message_id: int, text, markup=None, *, visual, cards=None):
-    """Redraw a screen the player has open in another chat message (e.g. a trade room the
-    partner just changed). Returns False when that message cannot be edited any more."""
-    key = screen_key(text, visual, cards)
-    media = _FILE_IDS.get(key)
+async def edit_screen(
+    bot,
+    chat_id: int,
+    message_id: int,
+    text,
+    markup=None,
+    *,
+    visual,
+    cards=None,
+):
+    """Update a text-only screen. Old photo screens are removed and replaced."""
     cap, mode = rich_caption(text)
-    if media is None or (chat_id, message_id) in _WORKERS:
-        want = _Want(key, text, visual, cards, cap, mode, markup)
-        return await loading(bot, chat_id, message_id, want)
+
     try:
-        sent = await bot.edit_message_media(
-            InputMediaPhoto(media=media, caption=cap, parse_mode=mode),
+        await bot.edit_message_text(
+            text=cap,
             chat_id=chat_id,
             message_id=message_id,
+            parse_mode=mode,
             reply_markup=markup,
         )
-        _remember(key, sent)
         return True
-    except TelegramBadRequest as exc:
-        return "not modified" in str(exc)
-    finally:
-        if isinstance(media, BufferedInputFile):
-            media.data = b""
 
+    except TelegramBadRequest as exc:
+        if "not modified" in str(exc):
+            return True
+
+        try:
+            await bot.delete_message(chat_id, message_id)
+        except Exception:
+            pass
+
+        return False
 
 async def send_screen(bot, chat_id: int, text, markup=None, *, visual, cards=None):
     """Send a new rendered screen to a chat (notices, admin cards). Falls back to plain text when
     the render or the photo fails. Returns the sent message, or None if the chat is closed."""
     from aiogram.exceptions import TelegramForbiddenError
+
+    if visual not in PHOTO_VISUALS:
+        visual = None
+        cards = None
 
     data = await render(text, visual, cards) if visual else None
     cap, mode = rich_caption(text)
