@@ -365,6 +365,50 @@ async def on_give(query: CallbackQuery, callback_data: TradeCb, sf, user: User) 
         f"{texts.name(before.me)} изменил карточки в обмене.",
     )
 
+@router.callback_query(TradeCb.filter(F.action == "remove"))
+async def on_remove(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
+    now = datetime.now(UTC)
+
+    try:
+        async with sf() as session:
+            before = await trades.room(session, callback_data.trade_id, user.id)
+
+        async with sf() as session, session.begin():
+            removed = await trades.remove_card(
+                session,
+                user.id,
+                callback_data.trade_id,
+                callback_data.card_id,
+                now,
+            )
+
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+
+    if not removed:
+        await query.answer("Эта карточка уже убрана.")
+        await _room_screen(query, sf, user, callback_data.trade_id)
+        return
+
+    await query.answer("Карточка убрана из обмена!")
+    await _room_screen(query, sf, user, callback_data.trade_id)
+
+    if before.their_ready:
+        await _notify(
+            query.bot,
+            before.other,
+            f"{texts.name(before.me)} изменил карточки, подтверждения сняты.",
+            _open_kb(callback_data.trade_id),
+        )
+
+    await refresh_partner(
+        query.bot,
+        sf,
+        before.other,
+        callback_data.trade_id,
+        f"{texts.name(before.me)} изменил карточки в обмене.",
+    )
 
 @router.callback_query(TradeCb.filter(F.action == "coins"))
 async def on_coins(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
