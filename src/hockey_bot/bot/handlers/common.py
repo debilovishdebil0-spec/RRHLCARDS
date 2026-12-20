@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+import random
+
+from sqlalchemy import select
 from html import escape
 
 from aiogram import F
@@ -14,7 +17,7 @@ from hockey_bot.bot import keyboards, texts
 from hockey_bot.bot.callbacks import MenuCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
-from hockey_bot.db.models import Creator, User
+from hockey_bot.db.models import Creator, RewardGrant, User
 from hockey_bot.game import (
     cards,
     contrib,
@@ -30,6 +33,7 @@ from hockey_bot.game import (
     users,
 )
 from hockey_bot.game.errors import GameError
+from hockey_bot.game.ledger import grant_once, lock_user
 from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
 
@@ -184,6 +188,140 @@ async def cmd_menu(message: Message, sf, user: User) -> None:
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
+
+
+@router.callback_query(MenuCb.filter(F.action == "daily_card"))
+async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
+    await query.answer()
+
+    now = datetime.now(UTC)
+    card = None
+    cooldown_text = None
+    unavailable_text = None
+
+    async with sf() as session, session.begin():
+        # Блокируем игрока, чтобы два нажатия одновременно
+        # не могли выдать две карточки.
+        await lock_user(session, user.id)
+
+        # Ищем последнее получение ежедневной карты.
+        last_claim = await session.scalar(
+            select(RewardGrant.created_at)
+            .where(
+                RewardGrant.user_id == user.id,
+                RewardGrant.source_key.like("daily_card:%"),
+            )
+            .order_by(RewardGrant.created_at.desc())
+            .limit(1)
+        )
+
+        if last_claim is not None:
+            available_at = last_claim + timedelta(hours=24)
+
+            if now < available_at:
+                seconds = max(
+                    1,
+                    int((available_at - now).total_seconds() + 0.999),
+                )
+                hours, rest = divmod(seconds, 3600)
+                minutes, seconds = divmod(rest, 60)
+
+                cooldown_text = (
+                    "🎁 <b>Ежедневный дроп пока недоступен.</b>\n\n"
+                    "Следующая карта будет доступна через:\n"
+                    f"<b>{hours} ч {minutes} мин {seconds} сек</b>"
+                )
+
+        if cooldown_text is None:
+            rng = random.SystemRandom()
+
+            # Вероятности ежедневного дропа.
+            chances = {
+                "common": 45,
+                "rare": 40,
+                "mythic": 13,
+                "elite": 2,
+            }
+
+            point = rng.random() * 100
+            selected_tier = None
+
+            for tier, chance in chances.items():
+                point -= chance
+                if point < 0:
+                    selected_tier = tier
+                    break
+
+            # Берём карточки выбранной редкости из каталога.
+            available = await coinpacks.pool(session, selected_tier)
+
+            if not available:
+                unavailable_text = (
+                    "Карточки этой редкости пока недоступны. "
+                    "Попробуйте получить дроп позже."
+                )
+            else:
+                template = rng.choice(available)
+
+                # Отмечаем получение, чтобы повторное нажатие
+                # не могло выдать вторую карту.
+                key = f"daily_card:{int(now.timestamp() * 1_000_000)}"
+
+                if await grant_once(
+                    session,
+                    user.id,
+                    key,
+                    {"tier": selected_tier},
+                ):
+                    card = await cards.add_card(
+                        session,
+                        user.id,
+                        template.id,
+                        source="daily_card",
+                    )
+
+    if cooldown_text is not None:
+        await show(
+            query,
+            cooldown_text,
+            keyboards.back_to_menu(),
+            visual="packs",
+        )
+        return
+
+    if unavailable_text is not None:
+        await show(
+            query,
+            unavailable_text,
+            keyboards.back_to_menu(),
+            visual="packs",
+        )
+        return
+
+    if card is None:
+        await show(
+            query,
+            "Не удалось получить карту. Попробуйте ещё раз.",
+            keyboards.back_to_menu(),
+            visual="packs",
+        )
+        return
+
+    result_text = (
+        "🎁 <b>Ежедневный дроп!</b>\n\n"
+        f"{texts.card_line(card)}\n\n"
+        "Карточка добавлена в вашу коллекцию.\n"
+        "Следующую карту можно получить через 24 часа."
+    )
+
+    # Показываем изображение полученной карточки.
+    await show(
+        query,
+        result_text,
+        keyboards.back_to_menu(),
+        visual="card",
+        cards=[card],
+    )
 
 
 # Sections of the main menu: everything that is not played every day, one line on each button.
