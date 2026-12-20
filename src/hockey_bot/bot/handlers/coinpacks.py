@@ -49,7 +49,7 @@ def screen_kb() -> InlineKeyboardMarkup:
             _btn(
                 f"{pack['title']} · {pack['price']} монет",
                 CPackCb(
-                    action="buy",
+                    action="confirm",
                     kind=kind,
                     key=secrets.token_hex(6),
                 ),
@@ -112,6 +112,25 @@ async def on_screen(query: CallbackQuery, sf, user: User) -> None:
         visual="shop",
     )
 
+def confirm_kb(kind: str, key: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Подтвердить покупку",
+                    CPackCb(action="buy", kind=kind, key=key),
+                    "packs",
+                    "success",
+                )
+            ],
+            [
+                _btn(
+                    "Отмена",
+                    MenuCb(action="cpacks"),
+                )
+            ],
+        ]
+    )
 
 @router.callback_query(CPackCb.filter(F.action == "buy"))
 async def on_buy(
@@ -120,6 +139,37 @@ async def on_buy(
     sf,
     user: User,
 ) -> None:
+    if callback_data.action == "confirm":
+        config = economy.RANDOM_PACKS.get(callback_data.kind)
+
+        if config is None:
+            await query.answer("Такого пака нет.", show_alert=True)
+            return
+
+        async with sf() as session:
+            fresh = await session.get(User, user.id)
+
+        text = (
+            "🎁 <b>Подтверждение покупки</b>\n\n"
+            f"Пак: <b>{config['title']}</b>\n"
+            f"Стоимость: <b>{config['price']} монет</b>\n"
+            f"Ваш баланс: <b>{fresh.coins} монет</b>\n\n"
+            f"Вероятности: {coinpacks.random_odds_text(callback_data.kind)}\n\n"
+            "Подтвердите покупку. Монеты будут списаны только после подтверждения."
+        )
+
+        await query.answer()
+        await show(
+            query,
+            text,
+            confirm_kb(callback_data.kind, callback_data.key),
+            visual="shop",
+        )
+        return
+
+    if callback_data.action != "buy":
+        await query.answer()
+        return
     try:
         async with sf() as session, session.begin():
             opened = await coinpacks.open_random_pack(
