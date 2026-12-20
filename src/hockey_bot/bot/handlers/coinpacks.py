@@ -109,7 +109,7 @@ async def on_screen(query: CallbackQuery, sf, user: User) -> None:
         query,
         screen_text(fresh.coins),
         screen_kb(),
-        visual="screen",
+        visual="shop",
     )
 
 
@@ -143,7 +143,7 @@ async def on_buy(
         "🎁 <b>ПАК ОТКРЫВАЕТСЯ...</b>\n\n"
         "🔒 Проверяем содержимое пака...\n\n"
         "Совсем скоро ты узнаешь, какая карточка тебе досталась!",
-        visual="screen",
+        visual="shop",
     )
 
     await asyncio.sleep(5)
@@ -152,6 +152,6 @@ async def on_buy(
         query,
         opened_text(opened, balance),
         opened_kb(),
-        visual="card",
+        visual="credits_card",
         cards=[opened.card],
     )
