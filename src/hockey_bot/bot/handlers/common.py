@@ -211,8 +211,17 @@ async def cmd_menu(message: Message, sf, user: User) -> None:
 @router.callback_query(MenuCb.filter(F.action == "main"))
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
-    await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 
+    async with sf() as session, session.begin():
+        fresh = await lock_user(session, user.id)
+        fresh.promo_prompt_at = None
+
+    await show(
+        query,
+        await _menu_text(sf, user),
+        await _menu_kb(sf, user),
+        visual="menu",
+    )
 
 @router.callback_query(MenuCb.filter(F.action == "promos"))
 async def on_promos(query: CallbackQuery, sf, user: User) -> None:
