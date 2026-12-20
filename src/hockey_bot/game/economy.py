@@ -31,8 +31,8 @@ TUTORIAL_MAX_MATCHES = 10
 STARTER_MAX_OVR = 67  # starter line: one card per position, base OVR <= this value
 
 # Match rewards (coins)
-COINS_WIN = 28
-COINS_OT_LOSS = 18
+COINS_WIN = 35
+COINS_OT_LOSS = 20
 COINS_LOSS = 15
 COINS_PER_GOAL = 2
 COINS_GOALS_CAP = 3
@@ -1223,7 +1223,7 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
 RANDOM_PACKS = {
     "common": {
         "title": "Обычный пак",
-        "price": 800,
+        "price": 500,
         "odds": {
             "common": 75,
             "rare": 20,
@@ -1232,7 +1232,7 @@ RANDOM_PACKS = {
     },
     "rare": {
         "title": "Редкий пак",
-        "price": 1500,
+        "price": 1200,
         "odds": {
             "rare": 85,
             "elite": 15,
@@ -1240,7 +1240,7 @@ RANDOM_PACKS = {
     },
     "elite": {
         "title": "Элитный пак",
-        "price": 5000,
+        "price": 3500,
         "odds": {
             "rare": 65,
             "elite": 35,
