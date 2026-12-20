@@ -597,6 +597,17 @@ def slot_candidates(
     slot: str, cards: list[OwnedCard], page: int, total: int, per_page: int, current_id: int | None
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+
+    if current_id is not None:
+        kb.row(
+            _btn(
+                "Снять с позиции",
+                RemoveSlotCb(slot=slot, card_id=current_id),
+                _pos(slot),
+                "danger",
+            )
+        )
+
     for card in cards:
         mark = "В составе · " if card.id == current_id else ""
         kb.row(
@@ -606,6 +617,7 @@ def slot_candidates(
                 _pos(card.position),
             )
         )
+
     nav = []
     if page > 0:
         nav.append(_btn("Назад", SlotCb(slot=slot, page=page - 1)))
@@ -613,6 +625,7 @@ def slot_candidates(
         nav.append(_btn("Далее", SlotCb(slot=slot, page=page + 1)))
     if nav:
         kb.row(*nav)
+
     kb.row(_btn("К составу", MenuCb(action="lineup")))
     return kb.as_markup()
 
