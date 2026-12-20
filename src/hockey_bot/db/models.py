@@ -43,6 +43,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     tg_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    username: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     display_name: Mapped[str] = mapped_column(String(64), nullable=False)
     side: Mapped[str | None] = mapped_column(String(3))
     coins: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
