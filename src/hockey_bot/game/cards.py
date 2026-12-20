@@ -174,12 +174,11 @@ def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
 
 
 def slot_accepts(slot: str, position: str) -> bool:
-    if slot == position:
-        return True
-    if position == "D" and slot in ("LD", "RD"):
-        return True
-    return False
-
+    if slot == "G":
+        return position == "G"
+    if position == "G":
+        return False
+    return True
 
 async def add_card(
     session: AsyncSession, user_id: int, template_id: str, source: str, level: int = 0
@@ -246,12 +245,10 @@ async def list_cards(
     cards = [_owned(c, t) for c, t in rows]
 
     if for_slot is not None:
-        occupied_templates = set(
+        occupied_ids = set(
             (
                 await session.scalars(
-                    select(UserCard.template_id)
-                    .join(LineupSlot, LineupSlot.user_card_id == UserCard.id)
-                    .where(
+                    select(LineupSlot.user_card_id).where(
                         LineupSlot.user_id == user_id,
                         LineupSlot.slot != for_slot,
                     )
@@ -262,7 +259,7 @@ async def list_cards(
         cards = [
             c for c in cards
             if slot_accepts(for_slot, c.position)
-            and c.template_id not in occupied_templates
+            and c.id not in occupied_ids
         ]
 
         cards.sort(
@@ -303,9 +300,8 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
 
     assigned: dict[str, OwnedCard] = {}
     used_ids: set[int] = set()
-    used_templates: set[str] = set()
 
-    # Keep suitable cards, but never keep two copies of the same player.
+    # Keep every suitable card in its current slot.
     for slot, card, tpl in current_rows:
         owned_card = _owned(card, tpl)
 
@@ -313,11 +309,9 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
             card.user_id == user_id
             and slot_accepts(slot, owned_card.position)
             and owned_card.id not in used_ids
-            and owned_card.template_id not in used_templates
         ):
             assigned[slot] = owned_card
             used_ids.add(owned_card.id)
-            used_templates.add(owned_card.template_id)
 
     # Fill broken and empty slots using cards already in the player's collection.
     for slot in SLOTS:
@@ -347,7 +341,6 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
 
         assigned[slot] = chosen
         used_ids.add(chosen.id)
-        used_templates.add(chosen.template_id)
         
     old_ids = {
         slot: card.id
@@ -470,18 +463,6 @@ async def set_slot(session: AsyncSession, user_id: int, slot: str, card_id: int)
             await session.scalars(select(LineupSlot).where(LineupSlot.user_id == user_id))
         ).all()
     }
-    duplicate = await session.scalar(
-        select(LineupSlot)
-        .join(UserCard, UserCard.id == LineupSlot.user_card_id)
-        .where(
-            LineupSlot.user_id == user_id,
-            UserCard.template_id == card.template_id,
-            LineupSlot.user_card_id != card_id,
-        )
-    )
-
-    if duplicate is not None:
-        raise GameError("Этот игрок уже стоит в составе.")
     old_slot = next((s for s, row in current.items() if row.user_card_id == card_id), None)
     if old_slot == slot:
         raise AlreadyDone("Эта карточка уже стоит на этой позиции.")
