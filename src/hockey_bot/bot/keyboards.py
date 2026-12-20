@@ -1400,22 +1400,37 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "primary",
             )
         )
-    for i, (offer, price) in enumerate(
-    zip(view.cards, view.prices, strict=False)
-):
-    if i in view.bought:
-        continue
+        for i, (offer, price) in enumerate(
+        zip(view.cards, view.prices, strict=False)
+    ):
+        if i in view.bought:
+            continue
 
-    tpl = offer.template
-    upgrade = f" · +{offer.level}" if offer.level else ""
+        tpl = offer.template
+        upgrade = f" · +{offer.level}" if offer.level else ""
 
-    kb.row(
-        _btn(
-            f"{tpl.last_name.title()} · OVR {offer.ovr}{upgrade} · {price} монет",
-            MenuCb(action=f"sday_{i}"),
-            "cards",
+        kb.row(
+            _btn(
+                f"{tpl.last_name.title()} · OVR {offer.ovr}{upgrade} · {price} монет",
+                MenuCb(action=f"sday_{i}"),
+                "cards",
+            )
         )
-    )
+
+    for pack_id, title in unopened:
+        kb.row(
+            _btn(
+                f"Выбрать: {title}",
+                ChooseCb(action="list", pid=pack_id),
+                "cards",
+                "success",
+            )
+        )
+
+    kb.row(_btn("RRHL+", MenuCb(action="plus"), "plus", "primary"))
+    kb.row(_btn("Меню", MenuCb(action="main")))
+
+    return kb.as_markup()
 
 def craft_shop(items) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
