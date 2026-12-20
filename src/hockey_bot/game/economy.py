@@ -579,11 +579,11 @@ CRAFT_COIN_REWARDS = {
 }
 
 def craft_coin_reward(base_ovr: int) -> int:
-    if base_ovr <= 69:
+    if 65 <= base_ovr <= 69:
         return CRAFT_COIN_REWARDS["обычная"]
-    if base_ovr <= 72:
+    if 70 <= base_ovr <= 79:
         return CRAFT_COIN_REWARDS["редкая"]
-    if base_ovr <= 75:
+    if 80 <= base_ovr <= 85:
         return CRAFT_COIN_REWARDS["элитная"]
     return 0
 
@@ -1217,12 +1217,8 @@ SUPPORT_FAN_REWARD = (("pack", "pick74"),)
 # an elite card always has one; the counter is shown in the shop.
 PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collection, min, max OVR)
     "common": ("обычная", "default", 65, 69),
-    "rare": ("редкая", "default", 70, 72),
-    "elite": ("элитная", "default", 73, 75),
-    "totw": ("Team of the Week", "totw", 0, 99),
-    "totm": ("Team of the Month", "totm", 0, 99),
-    "tots": ("Team of the Season", "tots", 0, 99),
-    "live": ("LIVE", "live", 0, 99),
+    "rare": ("редкая", "default", 70, 79),
+    "elite": ("элитная", "default", 80, 85),
 }
 RANDOM_PACKS = {
     "common": {
