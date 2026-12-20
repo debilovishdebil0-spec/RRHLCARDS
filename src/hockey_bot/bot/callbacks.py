@@ -23,6 +23,9 @@ class PickCb(CallbackData, prefix="pick"):
     slot: str
     card_id: int
 
+class RemoveSlotCb(CallbackData, prefix="rm"):
+    slot: str
+    card_id: int
 
 class CardsCb(CallbackData, prefix="cards"):
     page: int = 0
