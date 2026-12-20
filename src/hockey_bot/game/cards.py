@@ -589,6 +589,12 @@ async def remove_from_slot(
     row.user_card_id = None
     await session.flush()
 
+def upgrade_cost(level: int) -> int:
+    if not 0 <= level < len(economy.UPGRADE_COSTS):
+        raise GameError("Недопустимый уровень улучшения.")
+
+    return economy.UPGRADE_COSTS[level]
+
 async def upgrade_card(
     session: AsyncSession, user_id: int, card_id: int, from_level: int
 ) -> OwnedCard:
