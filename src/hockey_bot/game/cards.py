@@ -302,14 +302,21 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
 
     assigned: dict[str, OwnedCard] = {}
     used_ids: set[int] = set()
+    used_templates: set[str] = set()
 
-    # Keep every card that is still suitable for its current slot.
+    # Keep suitable cards, but never keep two copies of the same player.
     for slot, card, tpl in current_rows:
         owned_card = _owned(card, tpl)
 
-        if card.user_id == user_id and slot_accepts(slot, owned_card.position):
+        if (
+            card.user_id == user_id
+            and slot_accepts(slot, owned_card.position)
+            and owned_card.id not in used_ids
+            and owned_card.template_id not in used_templates
+        ):
             assigned[slot] = owned_card
             used_ids.add(owned_card.id)
+            used_templates.add(owned_card.template_id)
 
     # Fill broken and empty slots using cards already in the player's collection.
     for slot in SLOTS:
@@ -319,9 +326,12 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
         candidates = [
             card
             for card in owned
-            if card.id not in used_ids and slot_accepts(slot, card.position)
+            if (
+                card.id not in used_ids
+                and card.template_id not in used_templates
+                and slot_accepts(slot, card.position)
+            )
         ]
-
         if not candidates:
             continue
 
@@ -336,7 +346,8 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
 
         assigned[slot] = chosen
         used_ids.add(chosen.id)
-
+        used_templates.add(chosen.template_id)
+        
     old_ids = {
         slot: card.id
         for slot, card, _ in current_rows
@@ -458,6 +469,18 @@ async def set_slot(session: AsyncSession, user_id: int, slot: str, card_id: int)
             await session.scalars(select(LineupSlot).where(LineupSlot.user_id == user_id))
         ).all()
     }
+    duplicate = await session.scalar(
+        select(LineupSlot)
+        .join(UserCard, UserCard.id == LineupSlot.user_card_id)
+        .where(
+            LineupSlot.user_id == user_id,
+            UserCard.template_id == card.template_id,
+            LineupSlot.user_card_id != card_id,
+        )
+    )
+
+    if duplicate is not None:
+        raise GameError("Этот игрок уже стоит в составе.")
     old_slot = next((s for s, row in current.items() if row.user_card_id == card_id), None)
     if old_slot == slot:
         raise AlreadyDone("Эта карточка уже стоит на этой позиции.")
