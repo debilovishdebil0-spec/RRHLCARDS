@@ -9,7 +9,7 @@ from sqlalchemy import select
 from html import escape
 
 from aiogram import F
-from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart, Filter
 from aiogram.types import CallbackQuery, Message
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -26,6 +26,7 @@ from hockey_bot.game import (
     giveaways,
     nextstep,
     packs,
+    promos,
     plus,
     referrals,
     stats,
@@ -39,6 +40,25 @@ from hockey_bot.game.events import event_view, get_active_event, side_standings
 from hockey_bot.game.matchmaking import get_challenge
 
 router = RouteTable("common")
+
+class PromoCodeInput(Filter):
+    """Accept ordinary text only after the player pressed «Промокоды»."""
+
+    async def __call__(self, message: Message, sf=None, user: User | None = None):
+        if (
+            user is None
+            or sf is None
+            or not message.text
+            or message.text.startswith("/")
+        ):
+            return False
+
+        async with sf() as session:
+            pending = await session.scalar(
+                select(User.promo_prompt_at).where(User.id == user.id)
+            )
+
+        return pending is not None
 
 
 def main_menu_text(user: User, cups: int = 0, hint: str | None = None) -> str:
@@ -182,6 +202,9 @@ async def _menu_text(sf, user: User) -> str:
 
 @router.message(Command("menu"))
 async def cmd_menu(message: Message, sf, user: User) -> None:
+    async with sf() as session, session.begin():
+        fresh = await lock_user(session, user.id)
+        fresh.promo_prompt_at = None
     await show(message, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
 
 
@@ -189,6 +212,69 @@ async def cmd_menu(message: Message, sf, user: User) -> None:
 async def on_menu(query: CallbackQuery, sf, user: User) -> None:
     await query.answer()
     await show(query, await _menu_text(sf, user), await _menu_kb(sf, user), visual="menu")
+
+
+@router.callback_query(MenuCb.filter(F.action == "promos"))
+async def on_promos(query: CallbackQuery, sf, user: User) -> None:
+    async with sf() as session, session.begin():
+        fresh = await lock_user(session, user.id)
+        fresh.promo_prompt_at = datetime.now(UTC)
+
+    await query.answer()
+
+    await show(
+        query,
+        "🎟️ <b>Промокоды</b>\n\nВведите промокод:",
+        keyboards.promo_input(),
+        visual=None,
+    )
+
+
+@router.callback_query(MenuCb.filter(F.action == "promo_cancel"))
+async def on_promo_cancel(query: CallbackQuery, sf, user: User) -> None:
+    async with sf() as session, session.begin():
+        fresh = await lock_user(session, user.id)
+        fresh.promo_prompt_at = None
+
+    await query.answer("Ввод отменён")
+
+    await show(
+        query,
+        await _menu_text(sf, user),
+        await _menu_kb(sf, user),
+        visual="menu",
+    )
+
+
+@router.message(F.text, PromoCodeInput())
+async def on_promo_code(message: Message, sf, user: User) -> None:
+    code = (message.text or "").strip()
+
+    try:
+        async with sf() as session, session.begin():
+            reward = await promos.redeem(
+                session,
+                user.id,
+                code,
+            )
+
+    except GameError as exc:
+        await show(
+            message,
+            f"❌ {exc.message}\n\nВведите другой промокод:",
+            keyboards.promo_input(),
+            visual=None,
+        )
+        return
+
+    await show(
+        message,
+        "✅ <b>Промокод успешно активирован!</b>\n\n"
+        f"Вам начислено: <b>{reward} монет</b>.\n"
+        "Награда уже добавлена на ваш баланс.",
+        keyboards.back_to_menu(),
+        visual=None,
+    )
 
 
 @router.callback_query(MenuCb.filter(F.action == "daily_card"))
