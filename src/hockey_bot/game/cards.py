@@ -174,7 +174,11 @@ def _owned(card: UserCard, tpl: CardTemplate) -> OwnedCard:
 
 
 def slot_accepts(slot: str, position: str) -> bool:
-    return position_fit(slot, position) > 0
+    if slot == position:
+        return True
+    if position == "D" and slot in ("LD", "RD"):
+        return True
+    return False
 
 
 async def add_card(
