@@ -43,7 +43,7 @@ class TelegramNotifier:
         await self.show_rivals(match_id)
         await self.match_updated(match_id)
 
-        async def _staff_card(self, chat: int, p: dict, text: str | None = None) -> None:
+    async def _staff_card(self, chat: int, p: dict, text: str | None = None) -> None:
         from aiogram.types import InlineKeyboardMarkup
 
         from hockey_bot.bot import creator_texts as ct
