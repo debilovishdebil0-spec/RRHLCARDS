@@ -247,6 +247,94 @@ async def list_cards(
     return cards[offset : offset + limit], len(cards)
 
 
+async def repair_lineup(session: AsyncSession, user_id: int) -> None:
+    """Repair old lineups after card catalog positions have changed."""
+    await lock_user(session, user_id)
+
+    current_rows = (
+        await session.execute(
+            select(LineupSlot.slot, UserCard, CardTemplate)
+            .join(UserCard, UserCard.id == LineupSlot.user_card_id)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(LineupSlot.user_id == user_id)
+        )
+    ).all()
+
+    owned_rows = (
+        await session.execute(
+            select(UserCard, CardTemplate)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(UserCard.user_id == user_id)
+        )
+    ).all()
+
+    owned = [_owned(card, tpl) for card, tpl in owned_rows]
+
+    assigned: dict[str, OwnedCard] = {}
+    used_ids: set[int] = set()
+
+    # Keep every card that is still suitable for its current slot.
+    for slot, card, tpl in current_rows:
+        owned_card = _owned(card, tpl)
+
+        if card.user_id == user_id and slot_accepts(slot, owned_card.position):
+            assigned[slot] = owned_card
+            used_ids.add(owned_card.id)
+
+    # Fill broken and empty slots using cards already in the player's collection.
+    for slot in SLOTS:
+        if slot in assigned:
+            continue
+
+        candidates = [
+            card
+            for card in owned
+            if card.id not in used_ids and slot_accepts(slot, card.position)
+        ]
+
+        if not candidates:
+            continue
+
+        chosen = max(
+            candidates,
+            key=lambda card: (
+                position_fit(slot, card.position),
+                card.ovr,
+                -card.id,
+            ),
+        )
+
+        assigned[slot] = chosen
+        used_ids.add(chosen.id)
+
+    old_ids = {
+        slot: card.id
+        for slot, card, _ in current_rows
+    }
+    new_ids = {
+        slot: card.id
+        for slot, card in assigned.items()
+    }
+
+    # Change only the lineup. Inventory and card progress remain untouched.
+    if old_ids != new_ids:
+        await session.execute(
+            delete(LineupSlot).where(LineupSlot.user_id == user_id)
+        )
+        await session.flush()
+
+        session.add_all(
+            LineupSlot(
+                user_id=user_id,
+                slot=slot,
+                user_card_id=card.id,
+            )
+            for slot, card in assigned.items()
+        )
+
+        await session.flush()
+
+
 async def get_lineup(session: AsyncSession, user_id: int) -> dict[str, OwnedCard]:
     rows = (
         await session.execute(
@@ -256,7 +344,13 @@ async def get_lineup(session: AsyncSession, user_id: int) -> dict[str, OwnedCard
             .where(LineupSlot.user_id == user_id)
         )
     ).all()
-    lineup = {slot: _owned(card, tpl) for slot, card, tpl in rows}
+
+    lineup = {
+        slot: _owned(card, tpl)
+        for slot, card, tpl in rows
+        if card.user_id == user_id and slot_accepts(slot, tpl.position)
+    }
+
     return await with_gear(session, user_id, lineup)
 
 
@@ -268,21 +362,47 @@ async def with_gear(
 
     if not cards or not steampunk.is_active():
         return cards
+
     worn = await steampunk.worn(session, user_id)
+
     return {
-        k: dataclasses.replace(c, gear=worn[c.id]) if c.id in worn else c for k, c in cards.items()
+        k: dataclasses.replace(c, gear=worn[c.id]) if c.id in worn else c
+        for k, c in cards.items()
     }
 
 
 def to_sim_lineup(lineup: dict[str, OwnedCard]) -> Lineup:
     missing = [s for s in SLOTS if s not in lineup]
+
     if missing:
-        raise GameError("Состав неполный: заполните позиции " + ", ".join(missing) + ".")
+        raise GameError(
+            "Состав неполный: заполните позиции " + ", ".join(missing) + "."
+        )
+
+    invalid = [
+        slot
+        for slot in SLOTS
+        if not slot_accepts(slot, lineup[slot].position)
+    ]
+
+    if invalid:
+        raise GameError(
+            "Неподходящие карточки на позициях: " + ", ".join(invalid) + "."
+        )
+
     return Lineup(tuple(lineup[s].as_player(s) for s in SLOTS))
 
 
 async def require_full_lineup(session: AsyncSession, user_id: int) -> Lineup:
+    await repair_lineup(session, user_id)
     return to_sim_lineup(await get_lineup(session, user_id))
+
+
+def lineup_strength(lineup: dict[str, OwnedCard]) -> float | None:
+    try:
+        return team_ratings(to_sim_lineup(lineup)).line_strength
+    except (GameError, ValueError):
+        return None
 
 
 def lineup_strength(lineup: dict[str, OwnedCard]) -> float | None:
