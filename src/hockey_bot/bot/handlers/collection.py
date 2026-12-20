@@ -383,7 +383,10 @@ async def _shop(sf, user_id: int, note: str = ""):
         user = await session.get(User, user_id)
         view = await shop.view(session, user, now)
         unopened = await packs.list_unopened(session, user_id)
-    tiles = [_tile(t) for t in view.cards]
+    tiles = [
+    _tile(offer.template, offer.level)
+    for offer in view.cards
+    ]
     rows = shop_choice_rows(unopened)
     text = texts.shop_text(view, sum(packs.left(p) for p in unopened), now)
     if note:
@@ -781,10 +784,18 @@ def _hash(template_id: str) -> str:
     return hashlib.sha1(template_id.encode()).hexdigest()[:8]
 
 
-def _tile(tpl):
+def _tile(tpl, level: int = 0):
     from hockey_bot.db.models import UserCard
 
-    return cards._owned(UserCard(id=0, template_id=tpl.id, level=0, source=""), tpl)
+    return cards._owned(
+        UserCard(
+            id=0,
+            template_id=tpl.id,
+            level=level,
+            source="",
+        ),
+        tpl,
+    )
 
 
 async def _choose_screen(
