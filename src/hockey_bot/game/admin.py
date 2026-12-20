@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hockey_bot.db.models import AdminAction, CardTemplate, Match, RewardGrant, User, UserCard
@@ -46,24 +46,59 @@ async def find_user(session: AsyncSession, ref: str) -> User:
 
 
 async def find_users(session: AsyncSession, ref: str, limit: int = 10) -> list[User]:
-    """`ref` as in find_user, or a part of the display name (case-insensitive), for lookups only."""
     ref = ref.strip()
+
+    # Внутренний номер (#15) или числовой Telegram ID
     if ref.startswith("#") or ref.lstrip("-").isdigit():
         return [await find_user(session, ref)]
-    if len(ref) < 2:
-        raise GameError("Укажите ник (от 2 букв), Telegram ID или #внутренний_id.")
-    users = (
-        await session.scalars(
-            select(User)
-            .where(User.display_name.ilike(f"%{ref}%"), User.is_bot.is_(False))
-            .order_by(User.id)
-            .limit(limit)
-        )
-    ).all()
-    if not users:
-        raise NotFound("Пользователь не найден.")
-    return list(users)
 
+    # Поиск по точному Telegram username: @username
+    if ref.startswith("@"):
+        username = ref[1:].strip()
+
+        if len(username) < 2:
+            raise GameError("Укажите Telegram username после символа @.")
+
+        users = (
+            await session.scalars(
+                select(User)
+                .where(
+                    User.username.ilike(username),
+                    User.is_bot.is_(False),
+                )
+                .order_by(User.id)
+                .limit(limit)
+            )
+        ).all()
+
+    else:
+        # Поиск по отображаемому имени или username без @
+        if len(ref) < 2:
+            raise GameError(
+                "Укажите ник, @username, Telegram ID или #внутренний_id."
+            )
+
+        pattern = f"%{ref}%"
+
+        users = (
+            await session.scalars(
+                select(User)
+                .where(
+                    or_(
+                        User.display_name.ilike(pattern),
+                        User.username.ilike(pattern),
+                    ),
+                    User.is_bot.is_(False),
+                )
+                .order_by(User.id)
+                .limit(limit)
+            )
+        ).all()
+
+    if not users:
+        raise NotFound("Игрок не найден.")
+
+    return list(users)
 
 async def give_card(
     session: AsyncSession, admin_tg_id: int, ref: str, template_id: str, level: int = 0
