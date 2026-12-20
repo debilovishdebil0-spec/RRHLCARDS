@@ -138,8 +138,8 @@ async def on_buy(
 
     await query.answer("Пак куплен!")
 
-    # Показываем текстовый экран открытия без фоновой загрузки картинки.
-    await show(
+    # Показываем промежуточное сообщение.
+    opening_message = await show(
         query,
         "🎁 <b>ПАК ОТКРЫВАЕТСЯ...</b>\n\n"
         "🔒 Проверяем содержимое пака...\n\n"
@@ -148,6 +148,13 @@ async def on_buy(
     )
 
     await asyncio.sleep(5)
+
+    # Удаляем промежуточное сообщение.
+    if opening_message is not None:
+        try:
+            await opening_message.delete()
+        except Exception:
+            pass
 
     # Показываем полученную карточку.
     await show(
