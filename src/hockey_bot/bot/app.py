@@ -89,6 +89,7 @@ def fallback_router() -> Router:
 
     @router.callback_query()
     async def stale_button(query: CallbackQuery) -> None:
+        log.warning("UNMATCHED CALLBACK: %s", query.data)
         await query.answer("Кнопка устарела. Откройте /menu", show_alert=False)
 
     @router.message(F.text)
