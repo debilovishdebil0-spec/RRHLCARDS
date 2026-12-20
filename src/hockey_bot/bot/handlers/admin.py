@@ -33,8 +33,11 @@ def build_router(admin_ids: frozenset[int]) -> Router:
 
         if not query:
             await message.answer(
-                "Укажите ник игрока.\n"
-                "Пример: /find_player Иван"
+                "Укажите один из вариантов:\n"
+                "/find_player Иван\n"
+                "/find_player @username\n"
+                "/find_player 123456789\n"
+                "/find_player #15"
             )
             return
 
@@ -49,8 +52,11 @@ def build_router(admin_ids: frozenset[int]) -> Router:
         lines = ["🔎 <b>Найденные игроки:</b>", ""]
 
         for player in users:
+            username = f"@{player.username}" if player.username else "Не указан"
+
             lines.append(
                 f"👤 <b>{player.display_name}</b>\n"
+                f"Username: <code>{username}</code>\n"
                 f"Внутренний номер: <code>#{player.id}</code>\n"
                 f"Telegram ID: <code>{player.tg_id}</code>"
             )
