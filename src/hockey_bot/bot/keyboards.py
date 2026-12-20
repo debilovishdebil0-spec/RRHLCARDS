@@ -1400,7 +1400,8 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "primary",
             )
         )
-        for i, (offer, price) in enumerate(
+        
+    for i, (offer, price) in enumerate(
         zip(view.cards, view.prices, strict=False)
     ):
         if i in view.bought:
@@ -1416,7 +1417,6 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 "cards",
             )
         )
-
     for pack_id, title in unopened:
         kb.row(
             _btn(
@@ -1431,7 +1431,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
     kb.row(_btn("Меню", MenuCb(action="main")))
 
     return kb.as_markup()
-
+    
 def craft_shop(items) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
 
