@@ -1553,18 +1553,20 @@ def shop_text(view, waiting: int, now) -> str:
             + f"{economy.LIVE_FORM_GAMES} матчей.",
         ]
     lines += ["", "<b>Карты дня</b> · одинаковые для всех, видно до покупки"]
-    for i, (t, price) in enumerate(zip(view.cards, view.prices, strict=False)):
-        done = " · куплено" if i in view.bought else ""
-        plus_slot = " · FACEOFF+" if i >= len(economy.SHOP_DAILY_SLOTS) else ""
-        lines.append(
-            f"{i + 1}. "
-            + pos_icon(t.position)
-            + f"<b>{escape(credits.name(t.last_name))}</b> · {t.position} · OVR <b>{t.base_ovr}</b>"
-            f" · {escape(t.club_ru)} · {price} {coins_word(price)}{done}{plus_slot}"
-        )
-    if waiting:
-        lines += ["", f"Карт к выбору: <b>{waiting}</b>. Нажмите «Выбрать» ниже."]
-    return "\n".join(lines)
+    for i, (offer, price) in enumerate(
+    zip(view.cards, view.prices, strict=False)
+):
+    t = offer.template
+    done = " · куплено" if i in view.bought else ""
+    upgrade = f" · улучшение +{offer.level}" if offer.level else ""
+
+    lines.append(
+        f"{i + 1}. "
+        + pos_icon(t.position)
+        + f"<b>{escape(credits.name(t.last_name))}</b> · "
+        + f"{t.position} · OVR <b>{offer.ovr}</b>{upgrade}"
+        + f" · {escape(t.club_ru)} · {price} {coins_word(price)}{done}"
+    )
 
 
 def offer_text(code: str) -> str:
