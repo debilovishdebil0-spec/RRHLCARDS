@@ -942,22 +942,32 @@ def trade_room(
     ordered = sorted(cards, key=lambda c: (c.id not in chosen, -c.ovr, c.id))
     for card in ordered[:10]:
         mark = "✓ " if card.id in chosen else "+ "
+
+        card_button = _btn(
+            f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
+            TradeCb(action="give", trade_id=trade_id, card_id=card.id),
+            _pos(card.position),
+        )
+
+        if card.id in chosen:
+            kb.row(
+                card_button,
+                _btn(
+                    "Убрать",
+                    TradeCb(action="remove", trade_id=trade_id, card_id=card.id),
+                    style="danger",
+                ),
+            )
+        else:
+            kb.row(card_button)
+    if my_coins:
         kb.row(
             _btn(
-                f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
-                TradeCb(action="give", trade_id=trade_id, card_id=card.id),
-                _pos(card.position),
+                "Убрать",
+                TradeCb(action="coins", trade_id=trade_id),
+                style="danger",
             )
         )
-    # card_id carries the coins to add (0: take my coins back)
-    kb.row(
-        *(
-            _btn(f"+{step}", TradeCb(action="coins", trade_id=trade_id, card_id=step), "coin")
-            for step in economy.TRADE_COIN_STEPS
-        )
-    )
-    if my_coins:
-        kb.row(_btn(f"Убрать монеты ({my_coins})", TradeCb(action="coins", trade_id=trade_id)))
     kb.row(
         _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id))
         if chatting
