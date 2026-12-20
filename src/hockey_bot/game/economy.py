@@ -372,7 +372,7 @@ def trophy_delta(trophies: int, won: bool, overtime: bool = False) -> int:
 # --- Card trades (several for several, to a Telegram ID) ------------------------------------
 # A card can be traded after its owner has played TRADE_MIN_MATCHES matches since getting it;
 # the new owner waits again. Card points reset to 0 on a trade, level and XP stay.
-TRADE_MIN_MATCHES = 30
+TRADE_MIN_MATCHES = 0
 TRADE_MAX_CARDS = 5  # per side: e.g. five mid cards for one top card
 TRADE_OFFER_HOURS = 24
 TRADE_LOCKED_COLLECTIONS = (
