@@ -323,7 +323,6 @@ async def repair_lineup(session: AsyncSession, user_id: int) -> None:
             for card in owned
             if (
                 card.id not in used_ids
-                and card.template_id not in used_templates
                 and slot_accepts(slot, card.position)
             )
         ]
