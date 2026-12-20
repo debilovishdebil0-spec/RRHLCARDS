@@ -154,20 +154,20 @@ def main_menu() -> InlineKeyboardMarkup:
     )
 
     rows = [
-        [_btn("Найти соперника", MenuCb(action="play"), "play", "success")],
+        [_btn("⚔️Найти соперника", MenuCb(action="play"), "play", "success")],
         [
-            _btn("Состав", MenuCb(action="lineup"), "lineup"),
-            _btn("Коллекция", CardsCb(page=0), "cards"),
+            _btn("📄Состав", MenuCb(action="lineup"), "lineup"),
+            _btn("💎Коллекция", CardsCb(page=0), "cards"),
         ],
         [
-            _btn("Задания", MenuCb(action="tasks"), "trophy"),
-            _btn("Магазин", MenuCb(action="packs"), "shop"),
+            _btn("❗Задания", MenuCb(action="tasks"), "trophy"),
+            _btn("🏪Магазин", MenuCb(action="packs"), "shop"),
         ],
         *([[event]] if event is not None else []),
-       [_btn("Рейтинги", MenuCb(action="top"), "top")],
+       [_btn("📊Рейтинги", MenuCb(action="top"), "top", "success")],
 [
-    _btn("Профиль", MenuCb(action="profile"), "profile"),
-    _btn("Обмены", MenuCb(action="trades"), "cards"),
+    _btn("👤Профиль", MenuCb(action="profile"), "profile"),
+    _btn("💱Обмены", MenuCb(action="trades"), "cards"),
 ],
     ]
 
