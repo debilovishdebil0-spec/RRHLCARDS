@@ -239,9 +239,31 @@ async def list_cards(
     )
     rows = [(c, t) for c, t in (await session.execute(query)).all()]
     cards = [_owned(c, t) for c, t in rows]
-    if for_slot is not None:
-        cards = [c for c in cards if slot_accepts(for_slot, c.position)]
-        cards.sort(key=lambda c: (-int(position_fit(for_slot, c.position) * 100), -c.ovr, c.id))
+if for_slot is not None:
+    occupied_ids = set(
+        (
+            await session.scalars(
+                select(LineupSlot.user_card_id).where(
+                    LineupSlot.user_id == user_id,
+                    LineupSlot.slot != for_slot,
+                )
+            )
+        ).all()
+    )
+
+    cards = [
+        c for c in cards
+        if slot_accepts(for_slot, c.position)
+        and c.id not in occupied_ids
+    ]
+
+    cards.sort(
+        key=lambda c: (
+            -int(position_fit(for_slot, c.position) * 100),
+            -c.ovr,
+            c.id,
+        )
+    )
     else:
         cards.sort(key=lambda c: (-c.ovr, c.last_name, c.id))
     return cards[offset : offset + limit], len(cards)
