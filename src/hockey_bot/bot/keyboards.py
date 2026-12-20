@@ -170,6 +170,7 @@ def main_menu() -> InlineKeyboardMarkup:
     _btn("👤Профиль", MenuCb(action="profile"), "profile"),
     _btn("💱Обмены", MenuCb(action="trades"), "cards"),
 ],
+        [_btn("🎟️ Промокоды", MenuCb(action="promos"), "gift", "primary")],
     ]
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -487,6 +488,12 @@ def profile(race_notify: bool) -> InlineKeyboardMarkup:
 def back_to_menu() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_btn("Меню", MenuCb(action="main"))]])
 
+def promo_input() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [_btn("Отмена", MenuCb(action="promo_cancel"))],
+        ]
+    )
 
 def choose_side(token: str = "") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
