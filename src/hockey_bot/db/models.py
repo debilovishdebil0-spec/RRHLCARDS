@@ -78,6 +78,8 @@ class User(Base):
     trade_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # support: the next text message within a few minutes becomes a ticket
     support_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Promocode: ожидаем ввод кода после нажатия кнопки.
+    promo_prompt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # anti-autoclicker: a human check is required when check_required_at > check_passed_at
     check_required_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     check_reason: Mapped[str | None] = mapped_column(String(64))
@@ -1075,3 +1077,43 @@ class NeonPlayer(Base):
     contracts_done: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
     contracts_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     reached_at: Mapped[datetime] = _now()
+
+class PromoCode(Base):
+    """Промокод с ограниченным количеством активаций."""
+
+    __tablename__ = "promo_codes"
+    __table_args__ = (
+        UniqueConstraint("code", name="uq_promo_codes_code"),
+        CheckConstraint("coins > 0", name="promo_coins_positive"),
+        CheckConstraint(
+            "max_uses > 0 AND uses >= 0 AND uses <= max_uses",
+            name="promo_uses_range",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    code: Mapped[str] = mapped_column(String(24), nullable=False)
+    coins: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_uses: Mapped[int] = mapped_column(Integer, nullable=False)
+    uses: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_by: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    created_at: Mapped[datetime] = _now()
+
+
+class PromoActivation(Base):
+    """Не позволяет одному игроку активировать один промокод повторно."""
+
+    __tablename__ = "promo_activations"
+    __table_args__ = (
+        Index("ix_promo_activations_user", "user_id"),
+    )
+
+    promo_id: Mapped[int] = mapped_column(
+        ForeignKey("promo_codes.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    activated_at: Mapped[datetime] = _now()
