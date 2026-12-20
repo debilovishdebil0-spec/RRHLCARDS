@@ -154,6 +154,7 @@ def main_menu() -> InlineKeyboardMarkup:
     )
 
     rows = [
+        [_btn("🎁Получить карту", MenuCb(action="daily_card"), "gift", "primary")],
         [_btn("⚔️Найти соперника", MenuCb(action="play"), "play", "success")],
         [
             _btn("📄Состав", MenuCb(action="lineup"), "lineup"),
