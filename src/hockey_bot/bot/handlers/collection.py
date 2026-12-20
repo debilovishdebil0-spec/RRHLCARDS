@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, Message
 from sqlalchemy import select
 
 from hockey_bot.bot import keyboards, texts
-from hockey_bot.bot.callbacks import CardCb, CardsCb, ChooseCb, MenuCb, PackCb, PickCb, SlotCb
+from hockey_bot.bot.callbacks import CardCb, CardsCb, ChooseCb, MenuCb, PackCb, PickCb, RemoveSlotCb, SlotCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import CardTemplate, LineupSlot, User
@@ -90,6 +90,30 @@ async def on_slot(query: CallbackQuery, callback_data: SlotCb, sf, user: User) -
         visual="candidates",
         cards=items,
     )
+
+@router.callback_query(RemoveSlotCb.filter())
+async def on_remove_slot(
+    query: CallbackQuery,
+    callback_data: RemoveSlotCb,
+    sf,
+    user: User,
+) -> None:
+    try:
+        async with sf() as session, session.begin():
+            await cards.remove_from_slot(
+                session,
+                user.id,
+                callback_data.slot,
+                callback_data.card_id,
+            )
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+
+    await query.answer("Карточка снята с позиции")
+
+    text, markup, lineup = await _lineup_screen(sf, user.id)
+    await show(query, text, markup, visual="lineup", cards=lineup)
 
 @router.callback_query(PickCb.filter())
 async def on_pick(query: CallbackQuery, callback_data: PickCb, sf, user: User) -> None:
