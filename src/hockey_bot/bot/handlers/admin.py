@@ -8,6 +8,7 @@ from hockey_bot.game.errors import GameError
 
 HELP = (
     "Управление игрой\n"
+    "/find_player ник\n"
     "/give_coins #номер сумма\n"
     "/set_balance #номер сумма\n"
     "/give_card #номер код_карты\n"
@@ -26,6 +27,37 @@ def build_router(admin_ids: frozenset[int]) -> Router:
     async def help_screen(message: Message) -> None:
         await message.answer(HELP)
 
+    @router.message(Command("find_player"))
+    async def find_player(message: Message, command: CommandObject, sf) -> None:
+        query = (command.args or "").strip()
+
+        if not query:
+            await message.answer(
+                "Укажите ник игрока.\n"
+                "Пример: /find_player Иван"
+            )
+            return
+
+        try:
+            async with sf() as session:
+                users = await admin.find_users(session, query)
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        lines = ["🔎 <b>Найденные игроки:</b>", ""]
+
+        for player in users:
+            lines.append(
+                f"👤 <b>{player.display_name}</b>\n"
+                f"Внутренний номер: <code>#{player.id}</code>\n"
+                f"Telegram ID: <code>{player.tg_id}</code>"
+            )
+            lines.append("")
+
+        await message.answer("\n".join(lines))
+    
     @router.message(Command("give_coins", "set_balance", "give_card", "give_pack",
                             "clan_rename", "matchmaking", "opponents"))
     async def manage(message: Message, command: CommandObject, sf) -> None:
