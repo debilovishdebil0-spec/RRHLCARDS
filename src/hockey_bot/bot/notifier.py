@@ -43,39 +43,35 @@ class TelegramNotifier:
         await self.show_rivals(match_id)
         await self.match_updated(match_id)
 
-    async def _staff_card(self, chat: int, p: dict, text: str | None = None) -> None:
-        from aiogram.types import BufferedInputFile, InlineKeyboardMarkup
+        async def _staff_card(self, chat: int, p: dict, text: str | None = None) -> None:
+        from aiogram.types import InlineKeyboardMarkup
 
         from hockey_bot.bot import creator_texts as ct
         from hockey_bot.bot.callbacks import CardsCb, MenuCb
         from hockey_bot.bot.keyboards import _btn
-        from hockey_bot.bot.presentation import send_screen
-        from hockey_bot.bot.rendering import card_picture
 
         rows = [[_btn("Открыть коллекцию", CardsCb(page=0), "cards", "primary")]]
-        if text is None:  # the team welcome: the staff theme was switched on too
+
+        if text is None:
             text = ct.staff_card_text(p)
             rows.append([_btn("Оформление", MenuCb(action="themes"), "predict")])
+
         markup = InlineKeyboardMarkup(inline_keyboard=rows)
-        picture = card_picture(str(p.get("template", "")), int(p.get("level", 0)))
-        if picture is not None:
-            cap, mode = rich_caption(text)
-            try:
-                await self._call(
-                    lambda: self.bot.send_photo(
-                        chat,
-                        BufferedInputFile(picture, filename="faceoff-team.jpg"),
-                        caption=cap,
-                        parse_mode=mode,
-                        reply_markup=markup,
-                    )
+        cap, mode = rich_caption(text)
+
+        try:
+            await self._call(
+                lambda: self.bot.send_message(
+                    chat,
+                    cap,
+                    parse_mode=mode,
+                    reply_markup=markup,
                 )
-                return
-            except TelegramForbiddenError:
-                return
-            except TelegramBadRequest:
-                log.warning("staff card picture failed", exc_info=True)
-        await send_screen(self.bot, chat, text, markup, visual="cr_notice")
+            )
+        except TelegramForbiddenError:
+            return
+        except TelegramBadRequest:
+            log.warning("staff card text failed", exc_info=True)
 
     async def show_rivals(self, match_id: int) -> None:
         """Before the first board: every person sees the line of his opponent as a picture.
@@ -262,38 +258,65 @@ class TelegramNotifier:
             await session.execute(update(Match).where(Match.id == match.id).values({column: None}))
 
     async def _render(self, match: Match, side: Side, text: str, markup) -> None:
-        """The board in two steps (bot/presentation.py): the loading screen with the new text and
-        buttons at once, the picture from the per-message queue; a new board goes out the same."""
-        from hockey_bot.bot import presentation
-
+        """Show the match board as text, without uploading a picture."""
         chat_id = match.home_chat_id if side is Side.HOME else match.away_chat_id
         message_id = match.home_message_id if side is Side.HOME else match.away_message_id
+
         cap, mode = rich_caption(text)
-        want = presentation._Want(
-            presentation.screen_key(text, "match", None), text, "match", None, cap, mode, markup
-        )
+
         if message_id is not None:
             try:
-                if await self._call(
-                    lambda: presentation.loading(self.bot, chat_id, message_id, want)
-                ):
-                    return
-                log.warning("edit failed, sending new board", extra={"match_id": match.id})
+                await self._call(
+                    lambda: self.bot.edit_message_text(
+                        text=cap,
+                        chat_id=chat_id,
+                        message_id=message_id,
+                        parse_mode=mode,
+                        reply_markup=markup,
+                    )
+                )
+                return
+
             except TelegramForbiddenError:
                 return
+
+            except TelegramBadRequest as exc:
+                if "not modified" in str(exc):
+                    return
+
+                # Старое сообщение могло быть фотографией.
+                try:
+                    await self.bot.delete_message(chat_id, message_id)
+                except Exception:
+                    pass
+
         try:
             sent = await self._call(
-                lambda: presentation.send_fast(self.bot, chat_id, text, markup, "match")
+                lambda: self.bot.send_message(
+                    chat_id,
+                    cap,
+                    parse_mode=mode,
+                    reply_markup=markup,
+                )
             )
         except TelegramForbiddenError:
             return
-        if sent is None:
-            sent = await self._safe_send(chat_id, text, markup)
+        except TelegramBadRequest:
+            log.warning("match text board rejected", exc_info=True)
+            return
+
         if sent is not None:
-            column = "home_message_id" if side is Side.HOME else "away_message_id"
+            column = (
+                "home_message_id"
+                if side is Side.HOME
+                else "away_message_id"
+            )
+
             async with self.session_factory() as session, session.begin():
                 await session.execute(
-                    update(Match).where(Match.id == match.id).values({column: sent.message_id})
+                    update(Match)
+                    .where(Match.id == match.id)
+                    .values({column: sent.message_id})
                 )
 
     async def _safe_send(self, chat_id: int, text: str, markup, silent: bool = False):
