@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 
 from aiogram import F
@@ -135,7 +136,17 @@ async def on_buy(
         await query.answer(exc.message, show_alert=True)
         return
 
-    await query.answer("Пак открыт!")
+    await query.answer("Пак куплен! Открываем...")
+
+    await show(
+        query,
+        "🎁 <b>ПАК ОТКРЫВАЕТСЯ...</b>\n\n"
+        "🔒 Проверяем содержимое пака...\n\n"
+        "Совсем скоро ты узнаешь, какая карточка тебе досталась!",
+        visual="screen",
+    )
+
+    await asyncio.sleep(5)
 
     await show(
         query,
