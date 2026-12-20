@@ -760,7 +760,7 @@ def packs(
             kb.row(
                 _btn(
                     f"{economy.PICKS[kind][0]} · {_sale_price(price)} монет",
-                    PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+                    PackCb(action="confirm", key=secrets.token_hex(6), kind=kind),
                 )
             )
         if cap_hit == "on":
@@ -1373,7 +1373,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
                 f"TOTW Week {economy.TOTW_PROMO['week']} · "
                 f"{_sale_price(economy.TOTW_PROMO['price'])} монет"
                 f" · осталось {view.promo_left}",
-                PackCb(action="buy", key=secrets.token_hex(6), kind=kind),
+                PackCb(action="confirm", key=secrets.token_hex(6), kind=kind),
                 "trophy",
                 "primary",
             )
@@ -1452,13 +1452,15 @@ def craft_shop(items) -> InlineKeyboardMarkup:
 
 
 def craft_shop_preview(index: int, price: int) -> InlineKeyboardMarkup:
+    key = secrets.token_hex(5)
+
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 _btn(
-                    f"Купить за {price} крафт-коинов",
-                    MenuCb(action=f"cshop_buy_{index}_{secrets.token_hex(5)}"),
-                    style="success",
+                    "Продолжить",
+                    MenuCb(action=f"cshop_confirm_{index}_{key}"),
+                    style="primary",
                 )
             ],
             [
@@ -1470,6 +1472,61 @@ def craft_shop_preview(index: int, price: int) -> InlineKeyboardMarkup:
         ]
     )
 
+
+def craft_shop_confirm(
+    index: int, price: int, action_key: str
+) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    f"Подтвердить покупку · {price} крафт-коинов",
+                    MenuCb(action=f"cshop_buy_{index}_{action_key}"),
+                    style="success",
+                )
+            ],
+            [
+                _btn(
+                    "Отмена",
+                    MenuCb(action="shop_tiers"),
+                )
+            ],
+        ]
+    )
+
+
+def daily_card_confirm(index: int, token: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Подтвердить покупку",
+                    MenuCb(action=f"sday_ok_{index}_{token}"),
+                    style="success",
+                )
+            ],
+            [
+                _btn("Отмена", MenuCb(action="packs"))
+            ],
+        ]
+    )
+
+
+def live_daily_confirm(token: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Подтвердить покупку",
+                    MenuCb(action=f"sday_live_ok_{token}"),
+                    style="success",
+                )
+            ],
+            [
+                _btn("Отмена", MenuCb(action="packs"))
+            ],
+        ]
+    )
 def _sale_price(price: int) -> str:
     from hockey_bot.game import sales
 
@@ -1493,26 +1550,45 @@ def shop_tiers() -> InlineKeyboardMarkup:
 
 
 def pack_preview(kind: str) -> InlineKeyboardMarkup:
-    price = _sale_price(economy.SHOP_PRICES[kind])
-
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 _btn(
-                    "Открыть пак",
+                    "Перейти к подтверждению",
                     PackCb(
-                        action="buy",
+                        action="confirm",
                         key=secrets.token_hex(6),
                         kind=kind,
                     ),
                     "packs",
-                    "success",
+                    "primary",
                 )
             ],
             [
                 _btn(
                     "Вернуться обратно",
                     MenuCb(action="shop_tiers"),
+                )
+            ],
+        ]
+    )
+
+
+def pack_confirm(kind: str, key: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                _btn(
+                    "Подтвердить покупку",
+                    PackCb(action="buy", key=key, kind=kind),
+                    "packs",
+                    "success",
+                )
+            ],
+            [
+                _btn(
+                    "Отмена",
+                    MenuCb(action="packs"),
                 )
             ],
         ]
