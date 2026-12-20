@@ -261,6 +261,33 @@ async def toggle(
     await session.flush()
     return added
 
+async def remove_card(
+    session: AsyncSession, user_id: int, trade_id: int, card_id: int, now: datetime
+) -> bool:
+    """Remove a card from the current user's trade offer."""
+    trade = await _locked(session, trade_id, user_id, now)
+
+    if trade.status != "open":
+        raise GameError("Сначала игрок должен принять приглашение.")
+
+    existing = await session.scalar(
+        select(TradeItem).where(
+            TradeItem.trade_id == trade.id,
+            TradeItem.user_id == user_id,
+            TradeItem.card_id == card_id,
+        )
+    )
+
+    if existing is None:
+        return False
+
+    await session.delete(existing)
+
+    trade.from_ready = trade.to_ready = False
+    _extend(trade, now)
+
+    await session.flush()
+    return True
 
 async def set_coins(
     session: AsyncSession, user_id: int, trade_id: int, amount: int, now: datetime
