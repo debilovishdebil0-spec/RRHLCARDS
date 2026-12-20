@@ -136,22 +136,24 @@ async def on_buy(
         await query.answer(exc.message, show_alert=True)
         return
 
-    await query.answer("Пак куплен! Открываем...")
+    await query.answer("Пак куплен!")
 
+    # Показываем текстовый экран открытия без фоновой загрузки картинки.
     await show(
         query,
         "🎁 <b>ПАК ОТКРЫВАЕТСЯ...</b>\n\n"
         "🔒 Проверяем содержимое пака...\n\n"
         "Совсем скоро ты узнаешь, какая карточка тебе досталась!",
-        visual="shop",
+        visual=None,
     )
 
     await asyncio.sleep(5)
 
+    # Показываем полученную карточку.
     await show(
         query,
         opened_text(opened, balance),
         opened_kb(),
-        visual="credits_card",
+        visual="card",
         cards=[opened.card],
     )
