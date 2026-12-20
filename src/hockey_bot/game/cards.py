@@ -245,11 +245,12 @@ async def list_cards(
     rows = [(c, t) for c, t in (await session.execute(query)).all()]
     cards = [_owned(c, t) for c, t in rows]
 
-    if for_slot is not None:
-        occupied_ids = set(
+        occupied_templates = set(
             (
                 await session.scalars(
-                    select(LineupSlot.user_card_id).where(
+                    select(UserCard.template_id)
+                    .join(LineupSlot, LineupSlot.user_card_id == UserCard.id)
+                    .where(
                         LineupSlot.user_id == user_id,
                         LineupSlot.slot != for_slot,
                     )
@@ -260,7 +261,7 @@ async def list_cards(
         cards = [
             c for c in cards
             if slot_accepts(for_slot, c.position)
-            and c.id not in occupied_ids
+            and c.template_id not in occupied_templates
         ]
 
         cards.sort(
