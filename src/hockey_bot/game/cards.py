@@ -245,6 +245,7 @@ async def list_cards(
     rows = [(c, t) for c, t in (await session.execute(query)).all()]
     cards = [_owned(c, t) for c, t in rows]
 
+    if for_slot is not None:
         occupied_templates = set(
             (
                 await session.scalars(
