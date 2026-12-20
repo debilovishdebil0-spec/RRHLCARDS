@@ -55,7 +55,12 @@ class UserMiddleware(BaseMiddleware):
                 await event.answer(text)
             return None
         async with self.session_factory() as session, session.begin():
-            user, created = await get_or_create_user(session, from_user.id, from_user.first_name)
+            user, created = await get_or_create_user(
+                session,
+                from_user.id,
+                from_user.first_name,
+                from_user.username,
+            )
         if user.is_banned:
             if isinstance(event, CallbackQuery):
                 await event.answer("Доступ ограничен.", show_alert=True)
