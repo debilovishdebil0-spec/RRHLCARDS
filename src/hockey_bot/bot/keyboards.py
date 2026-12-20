@@ -753,8 +753,6 @@ def packs(
     from hockey_bot.bot.callbacks import ChooseCb
 
     kb = InlineKeyboardBuilder()
-    for pack_id, title in unopened:
-        kb.row(_btn(f"Выбрать: {title}", ChooseCb(action="list", pid=pack_id), "cards", "success"))
     if can_buy:
         # one-time keys: a double press never charges twice
         for kind, price in economy.SHOP_PRICES.items():
