@@ -1223,7 +1223,7 @@ PACK_TIERS: dict[str, tuple[str, str, int, int]] = {  # tier -> (title, collecti
 RANDOM_PACKS = {
     "common": {
         "title": "Обычный пак",
-        "price": 450,
+        "price": 800,
         "odds": {
             "common": 75,
             "rare": 20,
@@ -1232,7 +1232,7 @@ RANDOM_PACKS = {
     },
     "rare": {
         "title": "Редкий пак",
-        "price": 1200,
+        "price": 1500,
         "odds": {
             "rare": 85,
             "elite": 15,
@@ -1240,7 +1240,7 @@ RANDOM_PACKS = {
     },
     "elite": {
         "title": "Элитный пак",
-        "price": 3000,
+        "price": 5000,
         "odds": {
             "rare": 65,
             "elite": 35,
