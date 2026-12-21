@@ -385,6 +385,7 @@ def render_summary(text: str, kind: str = "summary") -> bytes:
 # --- menu, welcome, challenge -----------------------------------------------------------------
 
 
+
 def render_menu(text: str) -> bytes:
     lines = _lines(text)
     info = next(line for line in lines if " · очки " in line)
@@ -392,21 +393,50 @@ def render_menu(text: str) -> bytes:
     name, side = " · ".join(parts[:-3]), parts[-3]
     rating = re.search(r"\d+", parts[-2]).group()
     coins = re.search(r"\d+", parts[-1]).group()
-    image, draw = canvas(720)
-    faceoff(draw, WIDTH - 90, 150, 230)
-    eyebrow(draw, (PAD, 64), "FACEOFF")
-    rows = wrap(name, 68, WIDTH - 2 * PAD - 120, weight="bold")[:2]
+
+    background_path = FONTS / "menu_background.png"
+
+    with Image.open(background_path) as source:
+        image = ImageOps.fit(
+            source.convert("RGB"),
+            (WIDTH, 720),
+            method=Image.LANCZOS,
+        )
+
+    draw = ImageDraw.Draw(image)
+
+    rows = wrap(name, 48, WIDTH - 2 * PAD, weight="bold")[:2]
+
     for i, row in enumerate(rows):
-        label(draw, (PAD, 112 + i * 80), row, 68, weight="bold")
-    label(draw, (PAD, 112 + len(rows) * 80 + 6), f"Команда · {side}", 30, SECONDARY)
-    hairline(draw, 440)
+        label(draw, (PAD, 370 + i * 58), row, 48, weight="bold")
+
+    label(
+        draw,
+        (PAD, 485),
+        f"Команда · {side}",
+        28,
+        SECONDARY,
+    )
+
+    hairline(draw, 530)
+
     half = (WIDTH - 2 * PAD) // 2
-    for i, (title, value) in enumerate((("Очки карт", rating), ("Монеты", coins))):
+
+    for i, (title, value) in enumerate(
+        (("Очки карт", rating), ("Монеты", coins))
+    ):
         x = PAD + i * half + (40 if i else 0)
-        eyebrow(draw, (x, 486), title)
-        number(draw, (x, 530), value, 92)
-    draw.line((PAD + half, 476, PAD + half, 650), fill=LINE, width=2)
+        eyebrow(draw, (x, 560), title)
+        number(draw, (x, 600), value, 76)
+
+    draw.line(
+        (PAD + half, 550, PAD + half, 680),
+        fill=LINE,
+        width=2,
+    )
+
     return encode(image)
+
 
 
 def render_launch(text: str) -> bytes:
