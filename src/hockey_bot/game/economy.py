@@ -40,7 +40,7 @@ FRIENDLY_MULTIPLIER = 0.5
 
 # Daily bonus: the first N rewarded matches of a day give x2 coins and x2 card XP.
 # The day starts at midnight Moscow time. There is no hard daily cap on rewards.
-DAILY_BONUS_MATCHES = 15
+DAILY_BONUS_MATCHES = 5
 DAILY_BONUS_MULTIPLIER = 2
 DAILY_RESET_UTC_OFFSET_HOURS = 3
 
@@ -539,7 +539,7 @@ PLUS_MONTHLY_COINS = 5000
 PLUS_COINS_MULTIPLIER = 1.5  # match coins
 PLUS_CARD_XP_MULTIPLIER = 1.5
 PLUS_PASS_XP_MULTIPLIER = 1.3
-PLUS_DAILY_BONUS_MATCHES = 20  # instead of DAILY_BONUS_MATCHES
+PLUS_DAILY_BONUS_MATCHES = 10  # instead of DAILY_BONUS_MATCHES
 PLUS_TROPHIES_PER_DAY = 8  # instead of TROPHIES_PER_DAY
 PLUS_SHOP_DISCOUNT = 0.2
 PLUS_PREDICTION_SHIELDS_PER_DAY = 1  # first wrong pick of a day costs 0 points
