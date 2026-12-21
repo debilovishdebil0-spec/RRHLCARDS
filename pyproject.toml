@@ -37,6 +37,9 @@ hockey_bot = [
     "bot/assets/*.ttf",
     "bot/assets/*.otf",
     "bot/assets/*.txt",
+    "bot/assets/*.png",
+    "bot/assets/*.jpg",
+    "bot/assets/*.webp",
     "bot/assets/*/*.png",
     "bot/assets/*/*.jpg",
 ]
