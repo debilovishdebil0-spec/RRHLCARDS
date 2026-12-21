@@ -163,6 +163,9 @@ def match_xp(won: bool, bonus: bool) -> int:
     xp = economy.XP_PER_MATCH + (economy.XP_PER_WIN if won else 0)
     return xp * (economy.DAILY_BONUS_MULTIPLIER if bonus else 1)
 
+def happy_hours_active(now: datetime) -> bool:
+    msk = now.astimezone(UTC) + timedelta(hours=3)
+    return msk.hour == 17
 
 def event_match_points(won: bool, decided_in: str) -> int:
     if won:
@@ -279,10 +282,9 @@ async def finalize_match(
             bonus = played_today < bonus_matches
             info["bonus_left"] = max(0, bonus_matches - played_today - 1)
             coins = match_coins(won, state.decided_in or "REG", team.score, friendly or boss)
-            if bonus:
+            if bonus or happy_hours_active(now):
                 coins *= economy.DAILY_BONUS_MULTIPLIER
-            else:
-                coins = round(coins / 2)
+
             coins = plus.coins(coins, member)
             lineup = match.home_lineup if side is Side.HOME else match.away_lineup
             card_ids = [
