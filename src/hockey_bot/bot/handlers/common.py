@@ -436,7 +436,7 @@ SECTIONS = {
         + "<b>Играть ещё</b>\n\n"
         + "• <b>Вызвать друга</b> — товарищеский матч по ссылке.\n"
         + "• <b>Путь в Зал славы</b> — карьера с наградами.\n"
-        + "• <b>Турниры</b> — турниры FACEOFF.\n"
+        + "• <b>Турниры</b> — турниры RRHL Cards.\n"
         + "• <b>События</b> — всё, что идёт сейчас.\n"
         + "• <b>История матчей</b> — ваши последние игры.",
         keyboards.play_more,
@@ -550,7 +550,7 @@ async def _profile_text(sf, user: User) -> str:
     if shown:
         text += f"\nАльбом: <b>{done}</b> из {total} страниц"
     if until:
-        text += f"\nFACEOFF+: активна до {texts._date(until)}"
+        text += f"\nRRHL+: активна до {texts._date(until)}"
     return text
 
 
