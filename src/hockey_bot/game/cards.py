@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+from dataclasses import dataclass
+import dataclasses
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, select
@@ -687,3 +690,93 @@ async def quick_sell(session: AsyncSession, user_id: int, card_id: int) -> int:
         raise AlreadyDone("Карточка уже продана.")
     await session.execute(delete(UserCard).where(UserCard.id == card_id))
     return price
+
+async def sell_duplicates(
+    session: AsyncSession,
+    user_id: int,
+) -> tuple[int, int]:
+    """Sell duplicate default cards, keeping one copy of each template and level."""
+    await lock_user(session, user_id)
+
+    rows = (
+        await session.execute(
+            select(UserCard, CardTemplate)
+            .join(CardTemplate, CardTemplate.id == UserCard.template_id)
+            .where(
+                UserCard.user_id == user_id,
+                CardTemplate.collection == "default",
+            )
+            .order_by(UserCard.id)
+            .with_for_update(of=UserCard)
+        )
+    ).all()
+
+    lineup_ids = set(
+        (
+            await session.scalars(
+                select(LineupSlot.user_card_id).where(
+                    LineupSlot.user_id == user_id,
+                    LineupSlot.user_card_id.is_not(None),
+                )
+            )
+        ).all()
+    )
+
+    groups: dict[tuple[str, int], list[tuple[UserCard, CardTemplate]]] = {}
+
+    for card, template in rows:
+        key = (card.template_id, card.level)
+        groups.setdefault(key, []).append((card, template))
+
+    to_sell = []
+
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+
+        # Сначала сохраняем карточку, которая стоит в составе.
+        # Если такой нет — сохраняем копию с лучшими показателями.
+        group.sort(
+            key=lambda item: (
+                item[0].id in lineup_ids,
+                item[0].xp or 0,
+                item[0].trophies or 0,
+                -item[0].id,
+            ),
+            reverse=True,
+        )
+
+        to_sell.extend(group[1:])
+
+    if not to_sell:
+        raise GameError("Повторных карточек для продажи нет.")
+
+    total_coins = sum(
+        economy.quick_sell_price(template.base_ovr, card.level)
+        for card, template in to_sell
+    )
+
+    sold_ids = sorted(card.id for card, _ in to_sell)
+    fingerprint = hashlib.sha256(
+        ",".join(map(str, sold_ids)).encode()
+    ).hexdigest()[:24]
+
+    applied = await change_coins(
+        session,
+        user_id,
+        total_coins,
+        "quick_sell_duplicates",
+        f"sell_duplicates:{fingerprint}",
+    )
+
+    if not applied:
+        raise AlreadyDone("Эти повторные карточки уже проданы.")
+
+    await session.execute(
+        delete(UserCard).where(
+            UserCard.id.in_(sold_ids),
+            UserCard.user_id == user_id,
+        )
+    )
+
+    return len(to_sell), total_coins
