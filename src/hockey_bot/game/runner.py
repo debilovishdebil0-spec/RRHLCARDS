@@ -53,6 +53,8 @@ class MatchRunner:
         self._creators_at: datetime | None = None
         self._settled: str | None = None
         self._staff_at: datetime | None = None
+        self._happy_started_day: str | None = None
+        self._happy_ended_day: str | None = None
 
     def wake(self) -> None:
         self._wake.set()
@@ -89,6 +91,7 @@ class MatchRunner:
             await self.process_match(match_id)
         await self.process_queue()
         await self.process_creators()
+        await self.process_happy_hours(now)
 
     async def process_match(self, match_id: int) -> str:
         now = self.clock()
@@ -171,3 +174,28 @@ class MatchRunner:
         for match_id in result.started_matches:
             await self.notifier.match_started(match_id)
         await self.notifier.send_notices()
+
+    async def process_happy_hours(self, now: datetime) -> None:
+        msk = now.astimezone(UTC) + timedelta(hours=3)
+        today = msk.date().isoformat()
+
+        if msk.hour == 17 and self._happy_started_day != today:
+            self._happy_started_day = today
+            await self.notifier.broadcast(
+                "🎉 <b>Счастливые часы начались!</b>\n\n"
+                "С 17:00 до 18:00 МСК за каждый сыгранный матч "
+                "вы будете получать в 2 раза больше монет!\n\n"
+                "Успейте сыграть!"
+            )
+
+        if (
+            msk.hour >= 18
+            and self._happy_started_day == today
+            and self._happy_ended_day != today
+        ):
+            self._happy_ended_day = today
+            await self.notifier.broadcast(
+                "⏰ <b>Счастливые часы закончились!</b>\n\n"
+                "Время повышенных наград завершено. "
+                "Теперь за матчи начисляется обычное количество монет."
+            )
