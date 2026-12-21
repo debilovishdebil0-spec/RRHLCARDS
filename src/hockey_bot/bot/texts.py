@@ -400,7 +400,7 @@ _CHANCE = (
     "Суматоха {w}! {p} не успевает добить",
     "{p} выходит один на один {w}… и теряет шайбу!",
 )
-_RRHL Cards = (
+_FACEOFF = (
     "Вбрасывание выигрывает {p} ({t}), игра пошла!",
     "{p} ({t}) выигрывает вбрасывание, атака!",
 )
@@ -416,22 +416,8 @@ def _broadcast_line(e: SimEvent, me: Side) -> str:
     ours = e.side is me
     team = "вы" if ours else "соперник"
     t = _clock(e.minute)
-    if e.kind == "c_RRHL Cards":
-        return f"{t} " + _pick(_RRHL Cards, e).format(p=who, t=team)
-    if e.kind == "c_shot":
-        goalie = escape(e.assists[0]) if e.assists else "вратарь"
-        if e.strength == "post":
-            tail = "ШТАНГА! Звон на всю арену"
-        else:
-            options = {"save": _SAVE, "miss": _MISS, "block": _BLOCK}.get(e.strength or "", _MISS)
-            tail = _pick(options, e).format(g=goalie)
-        return f"{t} Бросок {who} ({team}) — {tail}"
-    if e.kind == "c_hit":
-        target = escape(e.assists[0]) if e.assists else "соперника"
-        return f"{t} " + _pick(_HIT, e).format(p=who, t=team, x=target)
-    if e.kind == "c_chance":
-        where = "у ворот соперника" if ours else "у ваших ворот"
-        return f"{t} " + _pick(_CHANCE, e).format(p=who, w=where)
+    if e.kind == "c_faceoff":
+        return f"{t} " + _pick(_FACEOFF, e).format(p=who, t=team)
     return ""
 
 
