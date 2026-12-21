@@ -34,7 +34,7 @@ def name(user: User | None) -> str:
 
 
 def heart() -> str:
-    """The 🩷 of «Элита FACEOFF» (premium emoji «heart» of data/ui_emoji.json when it is set)."""
+    """The 🩷 of «Элита RRHL Cards» (premium emoji «heart» of data/ui_emoji.json when it is set)."""
     from hockey_bot.game.realsources import tg_emoji
 
     return tg_emoji("heart", "🩷")
@@ -63,7 +63,7 @@ def icon(name: str, fallback: str) -> str:
 
 
 WELCOME = (
-    icon("play", "🏒") + "<b>FACEOFF</b>\n\n"
+    icon("play", "🏒") + "<b>RRHL Cards</b>\n\n"
     "Соберите звено НХЛ и КХЛ. Играйте против других тренеров и выбирайте тактику по ходу матча. Матч — около минуты.\n\n"
     "Сначала выберите сторону: НХЛ или КХЛ. Вы получите 6 карточек и 300 монет. "
     "Выбор определяет вашу команду в событии First Line. Сменить сторону нельзя."
@@ -88,7 +88,7 @@ HELP = (
     "• Очки карт: каждая карточка звена набирает свои очки в рейтинговых матчах (до "
     f"{economy.TROPHY_MAX}). Чем больше очков у карточки, тем меньше даёт победа и тем "
     "больше отнимает поражение. Ваши очки — сумма очков всех карточек. После каждого "
-    f"сезона FACEOFF Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
+    f"сезона RRHL Pass карточки теряют {int(economy.TROPHY_RESET_SHARE * 100)} % очков, "
     "а вы получаете за них монеты.\n"
     "• Обмены (вкладка «Обмены»): пригласите игрока по Telegram ID, после принятия вы оба "
     "добавляете карточки, обсуждаете в чате и подтверждаете; можно несколько за одну. "
@@ -400,7 +400,7 @@ _CHANCE = (
     "Суматоха {w}! {p} не успевает добить",
     "{p} выходит один на один {w}… и теряет шайбу!",
 )
-_FACEOFF = (
+_RRHL Cards = (
     "Вбрасывание выигрывает {p} ({t}), игра пошла!",
     "{p} ({t}) выигрывает вбрасывание, атака!",
 )
@@ -416,8 +416,8 @@ def _broadcast_line(e: SimEvent, me: Side) -> str:
     ours = e.side is me
     team = "вы" if ours else "соперник"
     t = _clock(e.minute)
-    if e.kind == "c_faceoff":
-        return f"{t} " + _pick(_FACEOFF, e).format(p=who, t=team)
+    if e.kind == "c_RRHL Cards":
+        return f"{t} " + _pick(_RRHL Cards, e).format(p=who, t=team)
     if e.kind == "c_shot":
         goalie = escape(e.assists[0]) if e.assists else "вратарь"
         if e.strength == "post":
@@ -617,7 +617,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
     if trick_line:
         lines.append(trick_line)
     if info.get("elite"):
-        lines.append(f"Элита FACEOFF: +{info['elite']} {heart()}")
+        lines.append(f"Элита RRHL Cards: +{info['elite']} {heart()}")
     heist = info.get("neon")
     if heist:
         lines.append(neon_match_line(heist))
@@ -639,7 +639,7 @@ def _final_block(match: Match, me: Side) -> list[str]:
         )
     pass_info = info.get("pass") or {}
     if pass_info.get("xp"):
-        lines.append(f"FACEOFF Pass: +{pass_info['xp']} опыта")
+        lines.append(f"RRHL Pass: +{pass_info['xp']} опыта")
     for text in [
         *pass_info.get("rewards", []),
         *info.get("quests", []),
@@ -731,7 +731,7 @@ PLUS_PERKS = (
     f"{economy.PLUS_MONTHLY_COINS} монет сразу при покупке",
     f"{economy.PLUS_DAILY_COINS} монет каждый день в магазине",
     "Каждую неделю карта на выбор до 74 (любой игрок из полного списка)",
-    "4-я карта дня в магазине: только для FACEOFF+",
+    "4-я карта дня в магазине: только для RRHL+",
     f"−{round(economy.PLUS_SHOP_DISCOUNT * 100)}% на все карты в магазине",
     f"+{round((economy.PLUS_COINS_MULTIPLIER - 1) * 100)}% монет за матчи",
     f"+{round((economy.PLUS_CARD_XP_MULTIPLIER - 1) * 100)}% опыта карточкам",
@@ -739,10 +739,10 @@ PLUS_PERKS = (
     f"{economy.DAILY_BONUS_MATCHES}",
     f"{economy.PLUS_TROPHIES_PER_DAY} трофеев дня вместо {economy.TROPHIES_PER_DAY}: "
     "7-й даёт 100 монет, 8-й карту First Line на выбор",
-    "FACEOFF Pass+: 17 карт за сезон, TOTW уже на 1-м уровне, эксклюзивы Бёзер 77, Хинц 78, Таварес 80",
-    f"+{round((economy.PLUS_PASS_XP_MULTIPLIER - 1) * 100)}% опыта FACEOFF Pass",
+    "RRHL Pass+: 17 карт за сезон, TOTW уже на 1-м уровне, эксклюзивы Бёзер 77, Хинц 78, Таварес 80",
+    f"+{round((economy.PLUS_PASS_XP_MULTIPLIER - 1) * 100)}% опыта RRHL Pass",
     "4 ежедневных квеста вместо 3",
-    "Значок FACEOFF+ в профиле",
+    "Значок RRHL+ в профиле",
 )
 PLUS_VALUE = (
     economy.PLUS_MONTHLY_COINS
@@ -758,7 +758,7 @@ def _date(value) -> str:
 
 
 DOCS_TEXT = (
-    "<b>Цены и документы FACEOFF</b>\n\n"
+    "<b>Цены и документы RRHL Cards</b>\n\n"
     "• Цены — что платное и сколько стоит\n"
     "• Пользовательское соглашение — правила, оплата и возвраты\n"
     "• Политика конфиденциальности — какие данные мы храним\n\n"
@@ -775,7 +775,7 @@ def plus_text(until) -> str:
     )
     value = f"{PLUS_VALUE:,}".replace(",", " ")
     lines = [
-        icon("plus", "🌟") + "<b>FACEOFF+</b>",
+        icon("plus", "🌟") + "<b>RRHL+</b>",
         status,
         "",
         f"<b>Только монетами и картами это больше {value} монет в месяц.</b>",
@@ -787,7 +787,7 @@ def plus_text(until) -> str:
 
 
 CLAIM_PLACES = {
-    "pass": "FACEOFF Pass: новый уровень",
+    "pass": "RRHL Pass: новый уровень",
     "career": "Путь в Зал славы: новый шаг",
     "ach": "Ачивки: новые достижения",
 }
@@ -812,24 +812,24 @@ def _claim_lines(got: list[str] | None, pending: int) -> list[str]:
 
 def pass_text(view, got: list[str] | None = None) -> str:
     if view.season is None:
-        return icon("pass", "🎟") + "<b>FACEOFF Pass</b>\n\nНовый сезон скоро начнётся."
+        return icon("pass", "🎟") + "<b>RRHL Pass</b>\n\nНовый сезон скоро начнётся."
     s = view.season
     top = economy.PASS_MAX_LEVEL
     lines = [
-        icon("pass", "🎟") + f"<b>FACEOFF Pass · Сезон {s.number} «{escape(s.title)}»</b>",
+        icon("pass", "🎟") + f"<b>RRHL Pass · Сезон {s.number} «{escape(s.title)}»</b>",
         f"До {_date(s.ends_at)} · уровень {min(view.level, top)}/{top} · "
         f"{view.in_level}/{view.need} опыта",
         (
             (
-                "FACEOFF Pass+ открыт"
-                + (f" · FACEOFF+ до {_date(view.plus_until)}" if view.plus_until else "")
+                "RRHL Pass+ открыт"
+                + (f" · RRHL+ до {_date(view.plus_until)}" if view.plus_until else "")
             )
             if view.is_plus
-            else f"FACEOFF Pass+ — {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон или с FACEOFF+"
+            else f"RRHL Pass+ — {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон или с RRHL+"
         ),
         "",
         *_claim_lines(got, view.pending),
-        "Следующие уровни · бесплатно | FACEOFF Pass+:",
+        "Следующие уровни · бесплатно | RRHL Pass+:",
     ]
     for level, free, plus in view.upcoming:
         lines.append(f"{level} · {free} | {plus}")
@@ -838,7 +838,7 @@ def pass_text(view, got: list[str] | None = None) -> str:
             "",
             f"Опыт пасса: матч +{economy.PASS_XP_MATCH}, победа +{economy.PASS_XP_WIN}, "
             f"трофей +{economy.PASS_XP_TROPHY}.",
-            "FACEOFF Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
+            "RRHL Pass+: 17 карт за сезон. 10 карт на выбор до 75, на 1/5/15/25 карта "
             "TOTW, на 10/20/30 эксклюзивы Бёзер 77, Хинц 78 и Таварес 80; на остальных "
             "уровнях — опыт карточкам звена. Все награды видны заранее, ничего случайного.",
         ]
@@ -858,7 +858,7 @@ def pass_text(view, got: list[str] | None = None) -> str:
             else f"Последние {rules['final_days']} дней сезона — опыт ×{rules['final_mult']:g}."
         ),
         "Первые уровни быстрые, после 30-го — бонусные уровни без лимита.",
-        "FACEOFF Pass+: эксклюзивы Петтерссон 77 (сразу), Далин 78 (ур. 12) и Рантанен 80 "
+        "RRHL Pass+: эксклюзивы Петтерссон 77 (сразу), Далин 78 (ур. 12) и Рантанен 80 "
         "(ур. 30), оформление «Вальхалла», 4 карты TOTW и 9 карт до 75 на выбор, руны ×3. "
         "Все награды видны заранее, ничего случайного.",
     ]
@@ -904,8 +904,8 @@ def pass_plus_offer_text() -> str:
     if season is not None and season.code == "s1":
         return (
             icon("pass", "🎟")
-            + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
-            + "Платная линия пасса текущего сезона, без подписки FACEOFF+:\n"
+            + f"<b>RRHL Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
+            + "Платная линия пасса текущего сезона, без подписки RRHL+:\n"
             + "• эксклюзивы Бёзер 77, Хинц 78 и Таварес 80 (уровни 10/20/30)\n"
             + "• 4 карты Team of the Week на выбор (уровни 1/5/15/25)\n"
             + "• 10 карт на выбор до 75\n"
@@ -916,8 +916,8 @@ def pass_plus_offer_text() -> str:
         )
     return (
         icon("pass", "🎟")
-        + f"<b>FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
-        + "Платная линия пасса сезона «Вальхалла», без подписки FACEOFF+:\n"
+        + f"<b>RRHL Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Платная линия пасса сезона «Вальхалла», без подписки RRHL+:\n"
         + "• Элиас Петтерссон 77 и оформление «Вальхалла» — сразу после покупки\n"
         + "• эксклюзивы Расмус Далин 78 (уровень 12) и Микко Рантанен 80 (уровень 30)\n"
         + "• 4 карты Team of the Week на выбор и 9 карт на выбор до 75\n"
@@ -932,8 +932,8 @@ def pass_plus_offer_text() -> str:
 def pass_boost_offer_text() -> str:
     return (
         icon("pass", "🎟")
-        + f"<b>FACEOFF Pass+ «Рывок» · {economy.PASS_BOOST_PRICE_RUB} ₽ за сезон</b>\n\n"
-        + "Всё, что даёт FACEOFF Pass+, и сразу +"
+        + f"<b>RRHL Pass+ «Рывок» · {economy.PASS_BOOST_PRICE_RUB} ₽ за сезон</b>\n\n"
+        + "Всё, что даёт RRHL Pass+, и сразу +"
         + f"{economy.PASS_BOOST_LEVELS} уровней пасса от того, где вы сейчас.\n"
         + "• Петтерссон 77 и оформление «Вальхалла» сразу, Далин 78 ближе на 10 уровней\n"
         + "• награды этих уровней на обеих дорожках и их руны — сразу в «Пассе»\n"
@@ -968,7 +968,7 @@ def quests_text(view) -> str:
         lines += [""] + block("Мега-квесты сезона", view.mega, None)
     lines += [
         "",
-        "Квесты дают опыт FACEOFF Pass и монеты. С FACEOFF+ — 4 ежедневных квеста вместо 3.",
+        "Квесты дают опыт RRHL Pass и монеты. С RRHL+ — 4 ежедневных квеста вместо 3.",
     ]
     return "\n".join(lines)
 
@@ -984,7 +984,7 @@ def referral_text(view) -> str:
     final = economy.REFERRAL_LEVELS[-1][0]
     lines += [
         "",
-        f"За {final} друзей — Мэтью Маджио +5 (OVR 83) <b>и FACEOFF+ на 30 дней</b>, "
+        f"За {final} друзей — Мэтью Маджио +5 (OVR 83) <b>и RRHL+ на 30 дней</b>, "
         "за 10 — Гэвин Маккенна +2.",
     ]
     lines += [
@@ -1207,7 +1207,7 @@ def social_text(done: set[str], note: str = "", reminder: bool = False) -> str:
     lines = [
         icon("cards", "🎁") + "<b>Наши соцсети</b>",
         "",
-        "Подпишитесь и заберите эксклюзивные карты FACEOFF Make "
+        "Подпишитесь и заберите эксклюзивные карты RRHL MAKE "
         "(OVR 73, MADE BY community, необменные):",
     ]
     for kind, (title, _chat, _card) in social.active().items():
@@ -1509,7 +1509,7 @@ def shop_text(view, waiting: int, now) -> str:
     if sale:
         lines.append(icon("plus", "🔥") + f"<b>{sale}</b>")
     if view.is_plus:
-        lines.append("FACEOFF+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
+        lines.append("RRHL+: " + ("бонус дня готов" if view.plus_ready else "бонус дня забран"))
     if view.offers:
         lines += ["", "<b>Акции</b>"]
         for o in view.offers:
@@ -1709,7 +1709,7 @@ COIN_REASONS = {
     "giveaway": "розыгрыши",
     "quick_sell": "продажа карт",
     "event_task": "задания ивента",
-    "nhl_plus": "FACEOFF+",
+    "nhl_plus": "RRHL+",
     "admin": "админ",
 }
 MATCH_MODES = {
