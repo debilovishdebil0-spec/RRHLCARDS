@@ -643,6 +643,7 @@ def cards_page(
     cards: list[OwnedCard], page: int, total: int, per_page: int
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+
     for card in cards:
         kb.row(
             _btn(
@@ -651,12 +652,15 @@ def cards_page(
                 _pos(card.position),
             )
         )
+
     nav = []
+
     if page > 0:
         nav.append(_btn("Назад", CardsCb(page=page - 1)))
+
     if (page + 1) * per_page < total:
         nav.append(_btn("Далее", CardsCb(page=page + 1)))
-    if nav:
+
     if nav:
         kb.row(*nav)
 
@@ -670,6 +674,8 @@ def cards_page(
     )
 
     kb.row(_btn("Меню", MenuCb(action="main")))
+
+    return kb.as_markup()
 
 
 def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
