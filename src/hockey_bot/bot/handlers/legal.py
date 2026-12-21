@@ -22,7 +22,7 @@ router = RouteTable("legal")
 
 DOCS = ("terms", "privacy", "prices")
 SUPPORT_PROMPT = (
-    texts.icon("help", "💬") + "<b>Поддержка FACEOFF</b>\n\n"
+    texts.icon("help", "💬") + "<b>Поддержка RRHL Cards</b>\n\n"
     "Опишите вопрос одним сообщением — его получит администратор, ответ придёт сюда.\n"
     "Вопрос об оплате: укажите дату, сумму и способ оплаты. Не присылайте номер карты, "
     "CVC, пароли и коды из SMS.\n\nОтмена — /cancel"
