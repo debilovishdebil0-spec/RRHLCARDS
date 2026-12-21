@@ -657,9 +657,19 @@ def cards_page(
     if (page + 1) * per_page < total:
         nav.append(_btn("Далее", CardsCb(page=page + 1)))
     if nav:
+    if nav:
         kb.row(*nav)
+
+    kb.row(
+        _btn(
+            "Продать все повторки",
+            MenuCb(action="sell_duplicates"),
+            "coins",
+            "danger",
+        )
+    )
+
     kb.row(_btn("Меню", MenuCb(action="main")))
-    return kb.as_markup()
 
 
 def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
