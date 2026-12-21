@@ -18,30 +18,42 @@ async def exchange_card(
     card_id: int,
 ) -> int:
     owner = await lock_user(session, user_id)
-    card = await get_card(session, user_id, card_id)
+
+    card = await get_card(
+        session,
+        user_id,
+        card_id,
+    )
 
     if card.collection != "default":
         raise GameError("Карточки событий нельзя обменять.")
 
     reward = economy.craft_coin_reward(card.base_ovr)
+
     if reward <= 0:
         raise GameError("Карточку этой редкости нельзя обменять.")
-
-    in_lineup = await session.scalar(
-        select(LineupSlot).where(LineupSlot.user_card_id == card_id)
-    )
-    if in_lineup is not None:
-        raise GameError("Сначала уберите карточку из состава.")
 
     if not await grant_once(
         session,
         user_id,
         f"craft_exchange:{card_id}",
-        {"template": card.template_id, "reward": reward},
+        {
+            "template": card.template_id,
+            "reward": reward,
+        },
     ):
         raise AlreadyDone("Эта карточка уже обменяна.")
 
     owner.craft_coins += reward
+
+    await session.execute(
+        update(LineupSlot)
+        .where(
+            LineupSlot.user_id == user_id,
+            LineupSlot.user_card_id == card_id,
+        )
+        .values(user_card_id=None)
+    )
 
     await session.execute(
         delete(UserCard).where(
