@@ -640,15 +640,32 @@ def slot_candidates(
 
 
 def cards_page(
-    cards: list[OwnedCard], page: int, total: int, per_page: int
+    cards: list[OwnedCard],
+    page: int,
+    total: int,
+    per_page: int,
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
 
     for card in cards:
+        if card.lineup_slot is not None:
+            label = (
+                f"⭐ В СОСТАВЕ · {card.lineup_slot} · "
+                f"{card.position} {card.short_name} · {card.ovr}"
+            )
+        else:
+            label = (
+                f"{card.position} {card.short_name} · "
+                f"{card.ovr} · {card.collection_name}"
+            )
+
         kb.row(
             _btn(
-                f"{card.position} {card.short_name} · {card.ovr} · {card.collection_name}",
-                CardCb(card_id=card.id, action="view"),
+                label,
+                CardCb(
+                    card_id=card.id,
+                    action="view",
+                ),
                 _pos(card.position),
             )
         )
@@ -656,10 +673,20 @@ def cards_page(
     nav = []
 
     if page > 0:
-        nav.append(_btn("Назад", CardsCb(page=page - 1)))
+        nav.append(
+            _btn(
+                "Назад",
+                CardsCb(page=page - 1),
+            )
+        )
 
     if (page + 1) * per_page < total:
-        nav.append(_btn("Далее", CardsCb(page=page + 1)))
+        nav.append(
+            _btn(
+                "Далее",
+                CardsCb(page=page + 1),
+            )
+        )
 
     if nav:
         kb.row(*nav)
@@ -673,23 +700,44 @@ def cards_page(
         )
     )
 
-    kb.row(_btn("Меню", MenuCb(action="main")))
+    kb.row(
+        _btn(
+            "Меню",
+            MenuCb(action="main"),
+        )
+    )
 
     return kb.as_markup()
 
 
-def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> InlineKeyboardMarkup:
+def card_actions(
+    card: OwnedCard,
+    in_lineup: bool,
+    can_trade: bool = False,
+) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
 
     if can_trade:
-        kb.row(_btn("Обменять", MenuCb(action="trades"), "cards", "primary"))
+        kb.row(
+            _btn(
+                "Обменять",
+                MenuCb(action="trades"),
+                "cards",
+                "primary",
+            )
+        )
 
     spec = economy.HYPER_CARDS.get(card.template_id)
+
     if spec and card.level == economy.HYPER_MAX_LEVEL:
         kb.row(
             _btn(
                 f"HYPER за {spec['price']} монет",
-                CardCb(card_id=card.id, action="hyper", level=card.level),
+                CardCb(
+                    card_id=card.id,
+                    action="hyper",
+                    level=card.level,
+                ),
                 "challenge",
                 "primary",
             )
@@ -706,47 +754,84 @@ def card_actions(card: OwnedCard, in_lineup: bool, can_trade: bool = False) -> I
 
         cost = upgrade_cost(card.level)
         need = economy.UPGRADE_XP[card.level]
+
         label = (
             f"Улучшить до +{card.level + 1} за {cost} монет"
             if card.xp >= need
-            else f"До +{card.level + 1}: опыт {card.xp}/{need}, {cost} монет"
-        )
-        kb.row(
-            _btn(
-                label,
-                CardCb(card_id=card.id, action="upg", level=card.level),
+            else (
+                f"До +{card.level + 1}: "
+                f"опыт {card.xp}/{need}, {cost} монет"
             )
         )
 
-    if card.collection == "default" and not in_lineup:
-        price = economy.quick_sell_price(card.base_ovr, card.level)
+        kb.row(
+            _btn(
+                label,
+                CardCb(
+                    card_id=card.id,
+                    action="upg",
+                    level=card.level,
+                ),
+            )
+        )
+
+    if card.collection == "default":
+        price = economy.quick_sell_price(
+            card.base_ovr,
+            card.level,
+        )
+
         kb.row(
             _btn(
                 f"Продать за {price} монет",
-                CardCb(card_id=card.id, action="sell"),
+                CardCb(
+                    card_id=card.id,
+                    action="sell",
+                ),
             )
         )
 
         reward = economy.craft_coin_reward(card.base_ovr)
+
         if reward:
             kb.row(
                 _btn(
                     f"Обменять на {reward} крафт-коинов",
-                    CardCb(card_id=card.id, action="craft"),
+                    CardCb(
+                        card_id=card.id,
+                        action="craft",
+                    ),
                 )
             )
 
     from hockey_bot.game import career
 
-    bottom = [_btn("Коллекция", CardsCb(page=0)), _btn("Состав", MenuCb(action="lineup"))]
+    bottom = [
+        _btn(
+            "Коллекция",
+            CardsCb(page=0),
+        ),
+        _btn(
+            "Состав",
+            MenuCb(action="lineup"),
+        ),
+    ]
 
     if career.is_open():
         bottom.insert(
             0,
-            _btn("Топ по карте", CardCb(card_id=card.id, action="top"), "top"),
+            _btn(
+                "Топ по карте",
+                CardCb(
+                    card_id=card.id,
+                    action="top",
+                ),
+                "top",
+            ),
         )
 
     kb.row(*bottom)
+
     return kb.as_markup()
 
 
