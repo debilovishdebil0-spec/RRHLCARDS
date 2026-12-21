@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -179,27 +179,11 @@ async def _rewardable(
     settings: Settings,
 ) -> tuple[bool, str | None]:
     since = now - timedelta(days=1)
-    # 0 disables the hard cap (economy v2 has a daily bonus instead of a limit).
+
     if settings.daily_rewarded_matches > 0:
         if await rewarded_since(session, user_id, since) >= settings.daily_rewarded_matches:
             return False, "дневной лимит наград за матчи"
-    if match.mode in ("boss", "trick"):  # boss fights have their own daily limit; trick doors too
-        return True, None
-    vs_same = await session.scalar(
-        select(func.count())
-        .select_from(Match)
-        .where(
-            Match.status == "finished",
-            Match.finished_at >= since,
-            Match.id != match.id,
-            or_(
-                (Match.home_user_id == user_id) & (Match.away_user_id == opponent_id),
-                (Match.home_user_id == opponent_id) & (Match.away_user_id == user_id),
-            ),
-        )
-    )
-    if (vs_same or 0) >= settings.same_opponent_daily_rewarded:
-        return False, "лимит наград за матчи с этим соперником сегодня"
+
     return True, None
 
 
@@ -297,6 +281,8 @@ async def finalize_match(
             coins = match_coins(won, state.decided_in or "REG", team.score, friendly or boss)
             if bonus:
                 coins *= economy.DAILY_BONUS_MULTIPLIER
+            else:
+                coins = round(coins / 2)
             coins = plus.coins(coins, member)
             lineup = match.home_lineup if side is Side.HOME else match.away_lineup
             card_ids = [
@@ -477,6 +463,28 @@ async def finalize_match(
                 if bonus_text:
                     info["referral"] = bonus_text
         from hockey_bot.game import antibot  # local import: keeps rewards light
+
+        if (
+            not granted
+            and limit_reason == "лимит наград за матчи с этим соперником сегодня"
+        ):
+            coins = match_coins(
+                won,
+                state.decided_in or "REG",
+                team.score,
+                friendly or boss,
+            )
+            coins = round(coins / 2)
+            coins = plus.coins(coins, member)
+
+            if await change_coins(
+                session,
+                user.id,
+                coins,
+                "match",
+                f"match:{match.id}:coins",
+            ):
+                info["coins"] = coins
 
         await antibot.after_match(session, user, now)
         summary[side.value] = info
