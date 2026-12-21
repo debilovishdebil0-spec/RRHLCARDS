@@ -1,4 +1,4 @@
-"""FACEOFF Pass and the FACEOFF+ subscription (payments are not connected yet)."""
+"""RRHL Pass and the RRHL+ subscription (payments are not connected yet)."""
 
 from __future__ import annotations
 
@@ -94,4 +94,4 @@ async def on_quests(query: CallbackQuery, sf, user: User) -> None:
 
 @router.callback_query(ShopCb.filter(F.action == "plus_buy"))
 async def on_plus_buy(query: CallbackQuery) -> None:
-    await query.answer("Подписка FACEOFF+ будет доступна позже.", show_alert=True)
+    await query.answer("Подписка RRHL+ будет доступна позже.", show_alert=True)
