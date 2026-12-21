@@ -49,30 +49,14 @@ from hockey_bot.game.runner import MatchRunner
 log = logging.getLogger(__name__)
 
 COMMANDS = [
-    BotCommand(command="menu", description="Главное меню"),
-    BotCommand(command="play", description="Найти соперника"),
-    BotCommand(command="challenge", description="Вызвать друга"),
-    BotCommand(command="lineup", description="Состав"),
-    BotCommand(command="cards", description="Коллекция"),
-    BotCommand(command="packs", description="Магазин"),
-    BotCommand(command="trades", description="Обмены карточками"),
-    BotCommand(command="friends", description="Позови друзей"),
-    BotCommand(command="creators", description="Креаторы: турниры и розыгрыши"),
-    BotCommand(command="themes", description="Оформление"),
-    BotCommand(command="credits", description="Кредиты"),
-    BotCommand(command="quests", description="Квесты"),
-    BotCommand(command="pass", description="FACEOFF Pass"),
-    BotCommand(command="plus", description="Подписка FACEOFF+"),
-    BotCommand(command="event", description="Событие NHL vs KHL"),
-    BotCommand(command="profile", description="Профиль"),
-    BotCommand(command="top", description="Таблица лидеров"),
-    BotCommand(command="daytop", description="Топ дня по матчам"),
-    BotCommand(command="history", description="Последние матчи"),
-    BotCommand(command="help", description="Правила"),
-    BotCommand(command="prices", description="Цены"),
-    BotCommand(command="support", description="Поддержка"),
-    BotCommand(command="terms", description="Пользовательское соглашение"),
-    BotCommand(command="privacy", description="Политика конфиденциальности"),
+    BotCommand(
+        command="menu",
+        description="Главное меню",
+    ),
+    BotCommand(
+        command="challenge",
+        description="Вызвать друга",
+    ),
 ]
 
 
