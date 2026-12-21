@@ -84,6 +84,7 @@ class OwnedCard:
     trophies: int = 0
     acquired_matches: int = 0
     gear: str = ""  # Steampunk equipment worn during the event: "code:tier"
+    lineup_slot: str | None = None
 
     @property
     def ovr(self) -> int:
@@ -289,7 +290,42 @@ async def list_cards(
             )
         )
     else:
-        cards.sort(key=lambda c: (-c.ovr, c.last_name, c.id))
+        lineup_rows = (
+            await session.execute(
+                select(LineupSlot.slot, LineupSlot.user_card_id).where(
+                    LineupSlot.user_id == user_id,
+                    LineupSlot.user_card_id.is_not(None),
+                )
+            )
+        ).all()
+
+        lineup_positions = {
+            card_id: slot
+            for slot, card_id in lineup_rows
+        }
+
+        slot_order = {
+            slot: index
+            for index, slot in enumerate(SLOTS)
+        }
+
+        cards = [
+            dataclasses.replace(
+                card,
+                lineup_slot=lineup_positions.get(card.id),
+            )
+            for card in cards
+        ]
+
+        cards.sort(
+            key=lambda c: (
+                0 if c.lineup_slot is not None else 1,
+                slot_order.get(c.lineup_slot, 999),
+                -c.ovr,
+                c.last_name,
+                c.id,
+            )
+        )
 
     return cards[offset : offset + limit], len(cards)
 
