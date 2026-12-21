@@ -17,7 +17,7 @@ from aiogram.exceptions import (
     TelegramForbiddenError,
     TelegramRetryAfter,
 )
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from hockey_bot.bot import keyboards, texts
@@ -102,6 +102,39 @@ class TelegramNotifier:
             )
         except Exception:
             log.warning("rival line not shown", exc_info=True)
+
+async def broadcast(self, message: str) -> None:
+    async with self.session_factory() as session:
+        tg_ids = (
+            await session.scalars(
+                select(User.tg_id).where(
+                    User.is_bot.is_(False),
+                    User.is_banned.is_(False),
+                )
+            )
+        ).all()
+
+    sent = 0
+    failed = 0
+
+    for tg_id in tg_ids:
+        try:
+            await self._call(
+                lambda tg_id=tg_id: self.bot.send_message(tg_id, message)
+            )
+            sent += 1
+        except TelegramForbiddenError:
+            failed += 1
+        except Exception:
+            failed += 1
+            log.warning("happy hours broadcast failed for user %s", tg_id)
+
+        await asyncio.sleep(0.04)
+
+    log.info(
+        "happy hours broadcast finished",
+        extra={"sent": sent, "failed": failed},
+    )
 
     async def queue_timeout(self, chat_id: int) -> None:
         await self._safe_send(
