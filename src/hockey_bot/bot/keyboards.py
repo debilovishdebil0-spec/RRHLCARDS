@@ -88,10 +88,10 @@ def _event_buttons(now, include_season: bool = True) -> list:
     neon_first = now < datetime.fromisoformat(economy.SP_START)
     if neon_first:
         found += neon_btn
-    if elite.is_open(now):  # «Элита FACEOFF» takes the main menu button for its 72 hours
+    if elite.is_open(now):  # «Элита RRHL Cards» takes the main menu button for its 72 hours
         found.append(
             _btn(
-                "Элита FACEOFF",
+                "Элита RRHL Cards",
                 MenuCb(action="elite"),
                 "event",
                 "success" if elite.is_active(now) else None,
@@ -133,7 +133,7 @@ def _event_buttons(now, include_season: bool = True) -> list:
     from hockey_bot.game import make
 
     if make.is_open(make.current(now), now):  # a design contest takes works
-        found.append(_btn("FACEOFF MAKE", MenuCb(action="make"), "cards"))
+        found.append(_btn("RRHL MAKE", MenuCb(action="make"), "cards"))
     # an event that is running beats one that only shows its results
     found.sort(key=lambda b: b.style != "success")
     if include_season:
@@ -425,7 +425,7 @@ def nhl_pass(is_plus: bool, pending: int = 0, forge: bool = False) -> InlineKeyb
         else [
             [
                 _btn(
-                    f"FACEOFF Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽",
+                    f"RRHL Pass+ · {economy.PASS_PLUS_PRICE_RUB} ₽",
                     MenuCb(action="offer_pass_plus"),
                     "pass",
                     "primary",
@@ -445,7 +445,7 @@ def nhl_pass(is_plus: bool, pending: int = 0, forge: bool = False) -> InlineKeyb
                 if forge
                 else []
             ),
-            [_btn("Или с подпиской FACEOFF+", ShopCb(action="plus"), "plus")],
+            [_btn("Или с подпиской RRHL+", ShopCb(action="plus"), "plus")],
         ]
     )
     rows.append([_btn("Меню", MenuCb(action="main"))])
@@ -465,7 +465,7 @@ def nhl_plus(active: bool) -> InlineKeyboardMarkup:
                 )
             ]
         )
-    rows.append([_btn("FACEOFF Pass", ShopCb(action="pass")), _btn("Меню", MenuCb(action="main"))])
+    rows.append([_btn("RRHL Pass", ShopCb(action="pass")), _btn("Меню", MenuCb(action="main"))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -956,7 +956,7 @@ def friends(link: str) -> InlineKeyboardMarkup:
         "https://t.me/share/url?url="
         + quote(link)
         + "&text="
-        + quote("Залетай в FACEOFF — хоккейные карточки и матчи против тренеров!")
+        + quote("Залетай в RRHL Cards — хоккейные карточки и матчи против тренеров!")
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -1139,7 +1139,7 @@ def trade_share(link: str) -> InlineKeyboardMarkup:
         "https://t.me/share/url?url="
         + quote(link)
         + "&text="
-        + quote("Давай поменяемся карточками в FACEOFF!")
+        + quote("Давай поменяемся карточками в RRHL Cards!")
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -1213,7 +1213,7 @@ def community(site: str = "") -> InlineKeyboardMarkup:
     url = "https://t.me/" + economy.SOCIAL_CARDS["chat"][1].lstrip("@")
     top = [InlineKeyboardButton(text="Зайти в чат", url=url)]
     if site:
-        top.append(InlineKeyboardButton(text="Сайт FACEOFF", url=site))
+        top.append(InlineKeyboardButton(text="Сайт RRHL Cards", url=site))
     return InlineKeyboardMarkup(
         inline_keyboard=[
             top,
@@ -1233,7 +1233,7 @@ def community_post(site: str = "") -> InlineKeyboardMarkup | None:
         )
     ]
     if site:
-        row.append(InlineKeyboardButton(text="Сайт FACEOFF", url=site))
+        row.append(InlineKeyboardButton(text="Сайт RRHL Cards", url=site))
     return InlineKeyboardMarkup(inline_keyboard=[row])
 
 
@@ -1483,7 +1483,7 @@ def shop(view, unopened: list[tuple[int, str]]) -> InlineKeyboardMarkup:
             _btn(f"LIVE: {view.live_free} бесплатно", MenuCb(action="shop_live"), "play", "success")
         )
     if view.plus_ready:
-        kb.row(_btn("Бонус FACEOFF+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
+        kb.row(_btn("Бонус RRHL+: забрать", MenuCb(action="shop_plus"), "plus", "primary"))
     if view.promo_left:
         kind = economy.TOTW_PROMO["kind"]
         kb.row(
