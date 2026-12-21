@@ -248,9 +248,8 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         reason = trades.lock_reason(
             card, (owner or user).matches_played
         )
-        trade_note = reason or (
-            "уберите из состава" if in_lineup else "доступен"
-        )
+        trade_note = reason or "доступен"
+        can_trade = reason is None
         can_trade = reason is None and not in_lineup
 
     except GameError as exc:
@@ -301,9 +300,9 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
     if action in ("sell", "craft"):
         reward = economy.craft_coin_reward(card.base_ovr)
 
-        if card.collection != "default" or in_lineup:
+        if card.collection != "default":
             await query.answer(
-                "Эту карточку нельзя продать или обменять.",
+                "Карточки событий нельзя продать или обменять.",
                 show_alert=True,
             )
             return
