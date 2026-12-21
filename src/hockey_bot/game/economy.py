@@ -151,7 +151,7 @@ TROPHY_LADDER: tuple[tuple[str, str, str, object], ...] = (
     ("rare", "Редкий", "coins", 90),
     ("super_rare", "Сверхредкий", "pack", "single"),
     ("epic", "Эпический", "pack", "standard"),
-    ("rare", "Редкий", "coins", 100),  # 7th and 8th: FACEOFF+ only
+    ("rare", "Редкий", "coins", 100),  # 7th and 8th: RRHL Cards+ only
     ("mythic", "Мифический", "card", "first_line"),
 )
 
@@ -166,7 +166,7 @@ TOTM_MIN_WINS = 30
 PREDICTION_CORRECT = 2
 PREDICTION_WRONG = -3
 PREDICTION_WINDOW_HOURS = 36
-# A Prediction Pass season lasts two FACEOFF Pass seasons (56 days). (code, start, end) in UTC.
+# A Prediction Pass season lasts two RRHL Cards Pass seasons (56 days). (code, start, end) in UTC.
 PREDICTION_SEASONS: tuple[tuple[str, str, str], ...] = (
     ("pp1", "2026-10-03T21:00:00+00:00", "2026-11-28T21:00:00+00:00"),
 )
@@ -187,7 +187,7 @@ PASS_LEVELS: tuple[tuple[int, str, object], ...] = (  # a Prediction Pass card e
 )
 
 
-# --- FACEOFF Pass (free track) and FACEOFF Pass+ (track of FACEOFF+ members) ---
+# --- RRHL Cards Pass (free track) and RRHL Cards Pass+ (track of RRHL Cards+ members) ---
 # (code, title, start, end) in UTC. Season 1 «Первый лёд»: 05.10 00:00 MSK - 01.11 10:00 MSK.
 # Season 2 «Вальхалла»: 01.11 10:00 MSK - 01.12 00:00 MSK (rules in PASS_RULES below).
 NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
@@ -195,7 +195,7 @@ NHL_PASS_SEASONS: tuple[tuple[str, str, str, str], ...] = (
     ("s2", "Вальхалла", "2026-11-01T07:00:00+00:00", "2026-11-30T21:00:00+00:00"),
 )
 SEASON_COLLECTION = {"s1": "first_ice", "s2": "valhalla"}
-# 800 since 12.10 (was 1400): at 10 matches a day FACEOFF Pass+ reaches level 30 in the season,
+# 800 since 12.10 (was 1400): at 10 matches a day RRHL Cards Pass+ reaches level 30 in the season,
 # the free track ~21; quests give most pass XP, matches the rest
 PASS_LEVEL_XP = 800
 PASS_MAX_LEVEL = 30
@@ -205,7 +205,7 @@ PASS_XP_TROPHY = 15
 PASS_XP_PREDICTION = 5  # per correct prediction
 
 
-# FACEOFF Pass+ (comes with FACEOFF+): exclusive cards of the season, only on this track
+# RRHL Cards Pass+ (comes with RRHL Cards+): exclusive cards of the season, only on this track
 PASS_PLUS_CARDS = {
     10: "pass_plus:CUSTOM_001",  # 77
     20: "pass_plus:CUSTOM_002",  # 78
@@ -214,7 +214,7 @@ PASS_PLUS_CARDS = {
 
 
 PASS_PLUS_PICK_LEVELS = (3, 6, 8, 12, 14, 17, 19, 22, 24, 28)  # a card up to 75, 10 a season
-PASS_PLUS_TOTW_LEVELS = (1, 5, 15, 25)  # level 1: a TOTW card right after buying FACEOFF+
+PASS_PLUS_TOTW_LEVELS = (1, 5, 15, 25)  # level 1: a TOTW card right after buying RRHL Cards+
 
 
 # --- Season 2 «Вальхалла»: the reworked pass --------------------------------------------------
@@ -324,7 +324,7 @@ def pass_reward(track: str, level: int) -> tuple[str, object]:
     return "lineup_xp", 300
 
 
-# --- FACEOFF+ subscription (like GTA+): every part of the game a little better -----------------
+# --- RRHL Cards+ subscription (like GTA+): every part of the game a little better -----------------
 PLUS_PRICE_RUB = 1000
 
 # Public launch: before it everyone except admins sees a countdown (5 October 00:00 MSK).
@@ -347,7 +347,7 @@ TROPHY_BANDS: tuple[tuple[int, int, int], ...] = (
     (800, 4, 9),
     (900, 3, 10),
 )
-# After every FACEOFF Pass season each card loses 20 % of its trophies, paid out as coins.
+# After every RRHL Cards Pass season each card loses 20 % of its trophies, paid out as coins.
 TROPHY_RESET_SHARE = 0.2
 TROPHY_RESET_COINS_PER_TROPHY = 1
 
@@ -438,8 +438,8 @@ MOROZOV = "nhl_make:CUSTOM_012"
 # kind -> (title, @username or -100id, card). Empty chat = this reward is hidden.
 # The bot must be an admin of the channel and a member of the chat to check membership.
 SOCIAL_CARDS: dict[str, tuple[str, str, str]] = {
-    "channel": ("Канал FACEOFF", "", GEEKIE),
-    "chat": ("Чат FACEOFF", "", MOROZOV),
+    "channel": ("Канал RRHL Cards", "", GEEKIE),
+    "chat": ("Чат RRHL Cards", "", MOROZOV),
 }
 SOCIAL_PING_DAYS = 5
 # --- Community events: the whole chat collects messages, every player of the bot gets each
@@ -466,7 +466,7 @@ COMMUNITY_EVENTS: tuple[dict, ...] = (
     {
         # 50 000 messages: from 01.11 15:00 MSK (started at once by the owner; the start post and
         # the DMs go out with the deploy) until 16.11 00:00 MSK. Eleven steps, the first ones
-        # close, FACEOFF+ early so everyone tries it.
+        # close, RRHL Cards+ early so everyone tries it.
         "key": "community",
         "title": "Буст чата",
         "start": "2026-11-01T12:00:00+00:00",
@@ -543,8 +543,8 @@ PLUS_DAILY_BONUS_MATCHES = 10  # instead of DAILY_BONUS_MATCHES
 PLUS_TROPHIES_PER_DAY = 8  # instead of TROPHIES_PER_DAY
 PLUS_SHOP_DISCOUNT = 0.2
 PLUS_PREDICTION_SHIELDS_PER_DAY = 1  # first wrong pick of a day costs 0 points
-PLUS_DAILY_COINS = 200  # FACEOFF+ bonus in the shop, every day
-PLUS_WEEKLY_PICK = "pick74"  # FACEOFF+: every week a card of your choice up to 74
+PLUS_DAILY_COINS = 200  # RRHL Cards+ bonus in the shop, every day
+PLUS_WEEKLY_PICK = "pick74"  # RRHL Cards+: every week a card of your choice up to 74
 
 
 # --- Event «NHL vs KHL»: personal milestones and the side result ---------------------------
@@ -624,7 +624,7 @@ WEEKLY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
 )
 # Metrics bound to one player (a card template the user owns).
 PLAYER_QUEST_METRICS = ("play_with", "wins_with", "goals_by")
-# Mega quests: the whole FACEOFF Pass season.
+# Mega quests: the whole RRHL Cards Pass season.
 # (code, title, metric, target, pass XP, reward kind, value)
 MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
     ("m_wins", "Одержи {n} побед за сезон", "wins", 150, 2000, "card", "totw"),
@@ -642,7 +642,7 @@ MEGA_QUESTS: tuple[tuple[str, str, str, int, int, str, object], ...] = (
 )
 DAILY_QUEST_COUNT = 3
 WEEKLY_QUEST_COUNT = 5
-PLUS_DAILY_QUEST_COUNT = 4  # FACEOFF+: one more daily quest
+PLUS_DAILY_QUEST_COUNT = 4  # RRHL Cards+: one more daily quest
 
 
 # --- Halloween event «Haunted Ice: Туман над ареной» (18.10–02.11) --------------------------------
@@ -855,10 +855,10 @@ GIFT_WEEK: tuple[tuple[str, object], ...] = (
 # until payments are on, «Купить» opens a chat with the seller with this text typed in
 BS_BUNDLE_SELLER = ""
 BS_BUNDLE_SELLER_TEXT = "Привет. Хочу купить башкирский бандл!"
-# FACEOFF Pass+ alone (without FACEOFF+), for the current pass season; sold by hand like the
+# RRHL Cards Pass+ alone (without RRHL Cards+), for the current pass season; sold by hand like the
 # bundles until the provider is on, given with /give_pass. Nothing random and no coins in it.
 PASS_PLUS_PRICE_RUB = 500
-# «Рывок» (seasons with PASS_RULES): FACEOFF Pass+ and PASS_BOOST_LEVELS levels at once, by the
+# «Рывок» (seasons with PASS_RULES): RRHL Cards Pass+ and PASS_BOOST_LEVELS levels at once, by the
 # season's curve from where the player is, once a season. Sold by hand like Pass+.
 PASS_BOOST_PRICE_RUB = 799
 PASS_BOOST_LEVELS = 10
@@ -867,8 +867,8 @@ PASS_S2_POST_AT = "2026-11-01T07:00:00+00:00"  # 01.11 10:00 MSK: the post at th
 SELLER_TEXTS = {
     "bs_bundle": BS_BUNDLE_SELLER_TEXT,
     "hw_bundle": "Привет. Хочу купить «Набор Хэллоуина»!",
-    "pass_plus": "Привет. Хочу купить FACEOFF Pass+!",
-    "pass_boost": "Привет. Хочу купить FACEOFF Pass+ «Рывок»!",
+    "pass_plus": "Привет. Хочу купить RRHL Cards Pass+!",
+    "pass_boost": "Привет. Хочу купить RRHL Cards Pass+ «Рывок»!",
     "starter": "Привет. Хочу купить «Стартовый набор»!",
     "gs_pack": "Привет. Хочу купить «Пак Global Series»!",
     "sp_bundle": "Привет. Хочу купить «Стимпанк · Ранний доступ»!",
@@ -908,7 +908,7 @@ GS_CARDS = (
 
 
 # --- Shop (like Brawl Stars): daily cards, a free daily gift, paid offers -----------------------
-# Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; FACEOFF+
+# Daily cards: the same 3 cards for everyone, shown before buying, new at 00:00 MSK; RRHL Cards+
 # adds a 4th. (min base OVR, max base OVR) per slot.
 # Three daily cards: low, medium and high OVR.
 SHOP_DAILY_SLOTS: tuple[tuple[int, int], ...] = (
@@ -944,7 +944,7 @@ DAILY_GIFT: tuple[tuple[str, object], ...] = (
 )
 
 
-# Paid offers (early access, Cap Hit, FACEOFF+ banner) stay hidden until the payment provider
+# Paid offers (early access, Cap Hit, RRHL Cards+ banner) stay hidden until the payment provider
 # is connected; the bundles can still be given by admins (/hw_bundle, /sp_bundle, /bs_bundle).
 PAYMENTS_ON = False
 
@@ -1096,7 +1096,7 @@ SBC: tuple[dict, ...] = (
 
 # --- Sales: coin prices (cards of the day, choices for coins, upgrades) for a fixed period ------
 # (start UTC, end UTC, percent off, title, scope). Scopes: shop (cards of the day and choices for
-# coins) and upgrade. Nothing is sold for money here; FACEOFF+ discount applies on top.
+# coins) and upgrade. Nothing is sold for money here; RRHL Cards+ discount applies on top.
 SALES: tuple[tuple[str, str, int, str, str], ...] = (
     ("2026-10-08T21:00:00+00:00", "2026-10-11T21:00:00+00:00", 30, "Скидки выходного дня", "shop"),
     (
@@ -1258,11 +1258,11 @@ PACK_PITY_TIER = "elite"
 PACK_PITY_EVERY = 10  # the 10th pack in a row without an elite (or better) card has one for sure
 
 
-# --- Daily tournament of FACEOFF (no creator): every day at 21:00 MSK, free --------------------
+# --- Daily tournament of RRHL Cards (no creator): every day at 21:00 MSK, free --------------------
 DAILY_TOURNAMENT_HOUR_MSK = 21
 DAILY_TOURNAMENT_SIZE = 16
 DAILY_TOURNAMENT_RULE = "open"
-DAILY_TOURNAMENT_TITLE = "Вечерний кубок FACEOFF"
+DAILY_TOURNAMENT_TITLE = "Вечерний кубок RRHL Cards"
 DAILY_TOURNAMENT_REMIND_MINUTES = 10  # a reminder to every entrant before the start
 # (min players who started, places -> rewards), like TOURNAMENT_PRIZES: a small cup pays little,
 # so a few accounts cannot share the full prizes every evening
@@ -1287,7 +1287,7 @@ HUNT_START = "2026-10-19T16:00:00+00:00"  # 19.10 19:00 MSK, before the evening 
 HUNT_END = "2026-10-27T21:00:00+00:00"  # 28.10 00:00 MSK (7 days)
 HUNT_POST_AT = HUNT_START  # the start post goes out at the start
 HUNT_TOKENS_WIN = 1  # a rewarded ranked win
-HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок FACEOFF»
+HUNT_TOKENS_CUP = 3  # played in «Вечерний кубок RRHL Cards»
 HUNT_TOKENS_CUP_WIN = 10  # won it
 # (tokens, reward kind, value): coins, or a free pack with chances (coin pack kind)
 HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
@@ -1296,12 +1296,12 @@ HUNT_STEPS: tuple[tuple[int, str, object], ...] = (
     (30, "coin_pack", "rare"),
     (50, "coin_pack", "elite"),
 )
-# --- Event «Элита FACEOFF»: the pink avatar of the community, 72 hours ------------------------
+# --- Event «Элита RRHL Cards»: the pink avatar of the community, 72 hours ------------------------
 # A player whose Telegram avatar is pink (game/elite.py pink_share) joins the elite: the start card
 # at once, then 🩷 for matches and a daily check of the avatar. 🩷 are spent in the event shop;
 # the shop and every claim re-check the avatar. Shared goals by the number of the elite give
 # every elite player a reward; the top by earned 🩷 gets the cards of the top.
-ELITE_TITLE = "Элита FACEOFF"
+ELITE_TITLE = "Элита RRHL Cards"
 ELITE_START = "2026-11-03T07:00:00+00:00"  # 03.11 10:00 MSK (started at once)
 ELITE_END = "2026-11-06T07:00:00+00:00"  # 06.11 10:00 MSK (72 hours)
 ELITE_LAST_POST_AT = "2026-11-06T05:00:00+00:00"  # 06.11 08:00 MSK: the last 2 hours
@@ -1328,8 +1328,8 @@ ELITE_SHOP: dict[str, tuple[str, int, int, str, object]] = {
 ELITE_GOALS: tuple[tuple[int, str, object, str], ...] = (
     (10, "coins", 500, "500 монет"),
     (20, "coin_pack", "rare", "Редкий пак"),
-    (30, "theme", ELITE_THEME, "оформление «Элита FACEOFF»"),
-    (40, "template", ELITE_GOAL_CARD, "Пастрняк 80 · Элита FACEOFF"),
+    (30, "theme", ELITE_THEME, "оформление «Элита RRHL Cards»"),
+    (40, "template", ELITE_GOAL_CARD, "Пастрняк 80 · Элита RRHL Cards"),
 )
 # place (and the places below it down to the next key): reward kind, value, title
 ELITE_TOP: dict[int, tuple[str, object, str]] = {
@@ -1388,14 +1388,14 @@ LIVE_PACK_FROM = {"common": "common", "rare": "common", "elite": "rare"}
 LIVE_CARDS: dict[str, tuple[str, int, int]] = {}
 
 
-# --- Partner contest «FACEOFF»: subscribe to three channels, play, win a collab card -----
+# --- Partner contest «RRHL Cards»: subscribe to three channels, play, win a collab card -----
 # A player joins once (subscriptions checked by the bot when he presses «Участвую», at least
 # CONTEST min_matches played, new accounts welcome). Tickets: 1 + 1 for every matches_per_ticket
 # matches played after joining, at most max_tickets. At the end the bot draws `winners` players
 # by tickets (no one twice) and gives each the prize card once.
 CONTEST: dict = {
     "code": "community",
-    "title": "Розыгрыш FACEOFF",
+    "title": "Розыгрыш RRHL Cards",
     "chats": (),
     # the bot must be an admin of every channel above before the start (getChatMember)
     "start": "2026-10-20T17:00:00+00:00",  # 20.10 20:00 MSK, with the post in our channel
@@ -1422,7 +1422,7 @@ TRADE_COIN_STEPS = (100, 1000, 5000)  # buttons in the trade room
 TRADE_COINS_MIN_MATCHES = 50
 TRADE_COINS_MIN_DAYS = 7
 
-# --- FACEOFF team cards (collection «staff», Card Studio «Staff · Seraph») -----------------------
+# --- RRHL Cards team cards (collection «staff», Card Studio «Staff · Seraph») -----------------------
 # A personal card of every team member: the player he chose, the role on a gold scroll. Its OVR
 # follows the strongest card of the game: the best base OVR of every other collection minus the
 # role's «below» (the Owner card is that maximum and comes fully upgraded). Stats are the OVR plus
@@ -1503,7 +1503,7 @@ BEARS: dict = {
     "min_matches": 1,
 }
 
-# --- FACEOFF MAKE: design contests of the players (game/make.py) ------------------------------
+# --- RRHL Cards MAKE: design contests of the players (game/make.py) ------------------------------
 # A player downloads the template, draws his version and sends the picture in the section; up to
 # MAKE_MAX_WORKS works per player and contest (he can delete one to free a place). Admins see
 # every work, take one down or pick the winner; the prize card is drawn by hand. Contests run one
@@ -1527,7 +1527,7 @@ MAKE_CONTESTS: tuple[dict, ...] = (
         "key": "free1",
         "title": "Свободная тема",
         "task": (
-            "Нарисуйте свой шаблон карточки FACEOFF — дизайн самой карты, в который потом можно "
+            "Нарисуйте свой шаблон карточки RRHL Cards — дизайн самой карты, в который потом можно "
             "поставить любого игрока: фон, рамка, плашки, шрифты, детали. Тема — любая: "
             "киберпанк, ретро, аниме, граффити, космос, хоррор, клуб мечты — решайте сами. "
             "Обязательно оставьте места под OVR и позицию, фото игрока, имя и клуб и шесть "
