@@ -151,6 +151,38 @@ async def on_cards(query: CallbackQuery, callback_data: CardsCb, sf, user: User)
     text, markup, items = await _cards_screen(sf, user.id, max(0, callback_data.page))
     await show(query, text, markup, visual="collection", cards=items)
 
+@router.callback_query(MenuCb.filter(F.action == "sell_duplicates"))
+async def on_sell_duplicates(
+    query: CallbackQuery,
+    sf,
+    user: User,
+) -> None:
+    try:
+        async with sf() as session, session.begin():
+            count, coins = await cards.sell_duplicates(
+                session,
+                user.id,
+            )
+
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+
+    await query.answer(
+        f"Продано карточек: {count}. Получено {coins} монет.",
+        show_alert=True,
+    )
+
+    text, markup, items = await _cards_screen(sf, user.id, 0)
+
+    await show(
+        query,
+        text,
+        markup,
+        visual="collection",
+        cards=items,
+    )
+
 
 async def _in_lineup(session, card_id: int) -> bool:
     return (
