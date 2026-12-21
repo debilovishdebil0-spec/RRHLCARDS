@@ -386,14 +386,8 @@ def render_summary(text: str, kind: str = "summary") -> bytes:
 
 
 
-def render_menu(text: str) -> bytes:
-    lines = _lines(text)
-    info = next(line for line in lines if " · очки " in line)
-    parts = info.split(" · ")
-    name, side = " · ".join(parts[:-3]), parts[-3]
-    rating = re.search(r"\d+", parts[-2]).group()
-    coins = re.search(r"\d+", parts[-1]).group()
 
+def render_menu(text: str) -> bytes:
     background_path = FONTS / "menu_background.png"
 
     with Image.open(background_path) as source:
@@ -402,38 +396,6 @@ def render_menu(text: str) -> bytes:
             (WIDTH, 720),
             method=Image.LANCZOS,
         )
-
-    draw = ImageDraw.Draw(image)
-
-    rows = wrap(name, 48, WIDTH - 2 * PAD, weight="bold")[:2]
-
-    for i, row in enumerate(rows):
-        label(draw, (PAD, 370 + i * 58), row, 48, weight="bold")
-
-    label(
-        draw,
-        (PAD, 485),
-        f"Команда · {side}",
-        28,
-        SECONDARY,
-    )
-
-    hairline(draw, 530)
-
-    half = (WIDTH - 2 * PAD) // 2
-
-    for i, (title, value) in enumerate(
-        (("Очки карт", rating), ("Монеты", coins))
-    ):
-        x = PAD + i * half + (40 if i else 0)
-        eyebrow(draw, (x, 560), title)
-        number(draw, (x, 600), value, 76)
-
-    draw.line(
-        (PAD + half, 550, PAD + half, 680),
-        fill=LINE,
-        width=2,
-    )
 
     return encode(image)
 
