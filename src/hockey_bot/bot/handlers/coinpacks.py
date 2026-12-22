@@ -67,7 +67,12 @@ def screen_kb() -> InlineKeyboardMarkup:
 
 def opened_text(opened, coins: int) -> str:
     title = economy.RANDOM_PACKS[opened.kind]["title"]
-    rarity = economy.PACK_TIERS[opened.tier][0]
+
+    if opened.tier == "national":
+        rarity = "национальная"
+    else:
+        rarity = economy.PACK_TIERS[opened.tier][0]
+
     card = opened.card
 
     return "\n".join([
