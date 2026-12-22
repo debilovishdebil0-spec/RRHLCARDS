@@ -19,6 +19,7 @@ from hockey_bot.sim.ratings import position_fit, team_ratings
 from hockey_bot.sim.types import SLOTS, STAT_KEYS, Lineup, PlayerCard
 
 COLLECTION_NAMES = {
+    "national": "Национальная",
     "default": "Default",
     "first_line": "First Line",
     "totw": "Team of the Week",
@@ -97,12 +98,20 @@ class OwnedCard:
 
     @property
     def is_live(self) -> bool:
-        """A LIVE card's level is the real player's form (game/live.py), never upgraded."""
+        """A LIVE card's level is the real player's form, never upgraded."""
         return self.collection == "live"
 
     @property
+    def is_national(self) -> bool:
+        """National collection cards cannot be upgraded."""
+        return self.collection == "national"
+
+    @property
     def max_level(self) -> int:
-        """The top of the growth: +5 by upgrades, +10 by matches for HYPER cards."""
+        """The top of the growth: +5 by upgrades, +10 for HYPER cards."""
+        if self.is_national:
+            return 0
+
         return economy.HYPER_MAX_LEVEL if self.is_hyper else economy.MAX_LEVEL
 
     @property
@@ -119,8 +128,14 @@ class OwnedCard:
     @property
     def xp_needed(self) -> int | None:
         """Card XP required for the next level, or None at the maximum level."""
-        if self.is_hyper or self.is_live or self.level >= economy.MAX_LEVEL:
+        if (
+            self.is_hyper
+            or self.is_live
+            or self.is_national
+            or self.level >= economy.MAX_LEVEL
+        ):
             return None
+
         return economy.UPGRADE_XP[self.level]
 
     @property
@@ -679,36 +694,58 @@ async def upgrade_card(
     session: AsyncSession, user_id: int, card_id: int, from_level: int
 ) -> OwnedCard:
     card = await get_card(session, user_id, card_id)
+
     if card.level != from_level:
         raise AlreadyDone("Карточка уже улучшена.")
+
+    if card.is_national:
+        raise GameError("Национальные карточки нельзя улучшать.")
+
     if card.is_hyper:
         raise GameError("HYPER-карта растёт сама: +1 за каждые 100 матчей.")
+
     if card.is_live:
         raise GameError("LIVE-карту не улучшить: её уровень — форма реального игрока.")
+
     if card.position == "G":
         raise GameError("Карточки вратарей нельзя улучшать.")
+
     if card.ovr >= 80:
         raise GameError("Карточки с рейтингом 80 и выше нельзя улучшать.")
+
     if card.level >= economy.MAX_LEVEL:
         raise GameError("Карточка уже на максимальном уровне +5.")
+
     need = economy.UPGRADE_XP[card.level]
+
     if card.xp < need:
         raise GameError(
             f"Не хватает опыта: {card.xp} из {need}. Карточка получает опыт в матчах в составе."
         )
+
     cost = upgrade_cost(card.level)
+
     applied = await change_coins(
-        session, user_id, -cost, "upgrade", f"upgrade:{card_id}:{card.level + 1}"
+        session,
+        user_id,
+        -cost,
+        "upgrade",
+        f"upgrade:{card_id}:{card.level + 1}",
     )
+
     if not applied:
         raise AlreadyDone("Это улучшение уже оплачено.")
+
     row = await session.get(UserCard, card_id, with_for_update=True)
     assert row is not None
+
     row.level = card.level + 1
     await session.flush()
+
     from hockey_bot.game import credits
 
     await credits.on_upgrade(session, user_id, card_id, row.level)
+
     return await get_card(session, user_id, card_id)
 
 
