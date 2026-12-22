@@ -107,10 +107,15 @@ def random_odds_text(kind: str) -> str:
     table = economy.RANDOM_PACKS[kind]["odds"]
     parts = []
 
-    for tier in ("common", "rare", "mythic", "elite"):
+    for tier in ("common", "rare", "mythic", "elite", "national"):
         chance = table.get(tier, 0)
+
         if chance:
-            title = economy.PACK_TIERS[tier][0]
+            if tier == "national":
+                title = "национальная"
+            else:
+                title = economy.PACK_TIERS[tier][0]
+
             parts.append(f"{title} {percent(chance)}")
 
     return " · ".join(parts)
@@ -129,7 +134,7 @@ async def open_random_pack(
         raise GameError("Такого пака нет.")
 
     table = config["odds"]
-    allowed = {"common", "rare", "mythic", "elite"}
+    allowed = {"common", "rare", "mythic", "elite", "national"}
 
     if set(table) - allowed:
         raise GameError("В паке указана неизвестная редкость.")
@@ -142,11 +147,10 @@ async def open_random_pack(
 
     rng = rng or _SYSTEM
 
-    # Определяем редкость карточки.
     point = rng.random() * 100
     selected_tier = None
 
-    for tier in ("common", "rare", "mythic", "elite"):
+    for tier in ("common", "rare", "mythic", "elite", "national"):
         point -= table.get(tier, 0)
 
         if point < 0:
@@ -156,18 +160,15 @@ async def open_random_pack(
     if selected_tier is None:
         raise GameError("Не удалось определить редкость.")
 
-    # Получаем карточки выбранной редкости.
     available = await pool(session, selected_tier)
 
     if not available:
         raise GameError("Карточки этой редкости пока недоступны.")
 
-    # Случайная карточка из подходящего списка.
     template = rng.choice(available)
 
     price = config["price"]
 
-    # Списываем монеты с защитой от повторного нажатия.
     charged = await change_coins(
         session,
         user_id,
@@ -179,7 +180,6 @@ async def open_random_pack(
     if not charged:
         raise AlreadyDone("Этот пак уже открыт.")
 
-    # Добавляем карточку в коллекцию.
     card = await add_card(
         session,
         user_id,
@@ -225,7 +225,7 @@ async def open_reward_pack(
     table = config["odds"]
 
     if (
-        set(table) - {"common", "rare", "mythic", "elite"}
+        set(table) - {"common", "rare", "mythic", "elite", "national"}
         or sum(table.values()) != 100
     ):
         raise GameError("Некорректные вероятности пака.")
@@ -240,10 +240,11 @@ async def open_reward_pack(
 
     rng = rng or _SYSTEM
     point = rng.random() * 100
-    tier = "elite"
+    tier = "national"
 
-    for candidate in ("common", "rare", "mythic", "elite"):
+    for candidate in ("common", "rare", "mythic", "elite", "national"):
         point -= table.get(candidate, 0)
+
         if point < 0:
             tier = candidate
             break
