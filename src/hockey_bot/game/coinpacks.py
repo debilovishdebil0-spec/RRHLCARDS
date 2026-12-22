@@ -68,21 +68,32 @@ def roll_tier(kind: str, rng: random.Random, now: datetime | None = None) -> str
 
 
 async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
-    _, collection, low, high = economy.PACK_TIERS[tier]
-    return list(
-        (
-            await session.scalars(
-                select(CardTemplate)
-                .where(
-                    CardTemplate.collection == collection,
-                    CardTemplate.enabled.is_(True),
-                    CardTemplate.base_ovr.between(low, high),
-                    CardTemplate.id.not_in([*economy.RETIRED_TEMPLATES, economy.LIVE_FREE]),
-                )
-                .order_by(CardTemplate.id)
+    if tier == "national":
+        query = (
+            select(CardTemplate)
+            .where(
+                CardTemplate.collection == "national",
+                CardTemplate.enabled.is_(True),
+                CardTemplate.base_ovr.between(65, 85),
             )
-        ).all()
-    )
+            .order_by(CardTemplate.id)
+        )
+    else:
+        _, collection, low, high = economy.PACK_TIERS[tier]
+        query = (
+            select(CardTemplate)
+            .where(
+                CardTemplate.collection == collection,
+                CardTemplate.enabled.is_(True),
+                CardTemplate.base_ovr.between(low, high),
+                CardTemplate.id.not_in(
+                    [*economy.RETIRED_TEMPLATES, economy.LIVE_FREE]
+                ),
+            )
+            .order_by(CardTemplate.id)
+        )
+
+    return list((await session.scalars(query)).all())
 
 @dataclass(frozen=True, slots=True)
 class RandomPackOpened:
