@@ -312,8 +312,9 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
             .limit(1)
         )
 
+        # Повторное получение доступно через 5 часов.
         if last_claim is not None:
-            available_at = last_claim + timedelta(hours=24)
+            available_at = last_claim + timedelta(hours=5)
 
             if now < available_at:
                 seconds = max(
@@ -345,6 +346,7 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
 
             for tier, chance in chances.items():
                 point -= chance
+
                 if point < 0:
                     selected_tier = tier
                     break
@@ -400,32 +402,38 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
             query,
             "Не удалось получить карту. Попробуйте ещё раз.",
             keyboards.back_to_menu(),
-            visual="packs",
+            visual=None,
         )
         return
 
-    await show(
-        query,
-        "🎁 <b>Ваша карта скоро появится!</b>",
-        visual="packs",
+    # Текстовое сообщение вместо картинки при открытии дропа.
+    opening_message = await query.message.answer(
+        "🎁 <b>ДРОП ОТКРЫВАЕТСЯ...</b>\n\n"
+        "🔒 Проверяем содержимое дропа...\n\n"
+        "Совсем скоро ты узнаешь, какая карточка тебе досталась!",
+        parse_mode="HTML",
     )
 
     await asyncio.sleep(5)
-    
+
+    # Удаляем только временное сообщение об открытии.
+    if opening_message is not None:
+        try:
+            await opening_message.delete()
+        except Exception:
+            pass
+
+    # Постоянное сообщение с результатом.
     result_text = (
-        "🎁 <b>Ежедневный дроп!</b>\n\n"
+        "🎁 <b>Ежедневный дроп открыт!</b>\n\n"
         f"{texts.card_line(card)}\n\n"
         "Карточка добавлена в вашу коллекцию.\n"
-        "Следующую карту можно получить через 24 часа."
+        "Следующий дроп можно получить через 5 часов."
     )
 
-    # Показываем изображение полученной карточки.
-    await show(
-        query,
+    await query.message.answer(
         result_text,
-        keyboards.back_to_menu(),
-        visual="card",
-        cards=[card],
+        parse_mode="HTML",
     )
 
 
