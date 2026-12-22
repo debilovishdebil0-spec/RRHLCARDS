@@ -346,6 +346,7 @@
     },
     {
       "id": "44",
+      "collection": "national",
       "first_name": "Захар",
       "last_name": "Voevod",
       "club": "Ukraine",
@@ -354,6 +355,7 @@
     },
     {
       "id": "45",
+      "collection": "national",
       "first_name": "Александр",
       "last_name": "Elen",
       "club": "Belarus",
@@ -362,6 +364,7 @@
     },
     {
       "id": "46",
+      "collection": "national",
       "first_name": "Китаец",
       "last_name": "Kitaez",
       "club": "Russia",
@@ -370,6 +373,7 @@
     },
     {
       "id": "47",
+      "collection": "national",
       "first_name": "Тихон",
       "last_name": "Коваленко",
       "club": "Ukraine",
@@ -378,6 +382,7 @@
     },
     {
       "id": "48",
+      "collection": "national",
       "first_name": "Матейс",
       "last_name": "Mateys",
       "club": "Belarus",
@@ -386,6 +391,7 @@
     },
     {
       "id": "49",
+      "collection": "national",
       "first_name": "Артем",
       "last_name": "Milton",
       "club": "Russia",
@@ -394,6 +400,7 @@
     },
     {
       "id": "50",
+      "collection": "national",
       "first_name": "Кирилл",
       "last_name": "Nemos",
       "club": "Russia",
@@ -410,6 +417,7 @@
     },
     {
       "id": "52",
+      "collection": "national",
       "first_name": "Максим",
       "last_name": "Santi",
       "club": "Russia",
@@ -418,6 +426,7 @@
     },
     {
       "id": "53",
+      "collection": "national",
       "first_name": "Сисибой",
       "last_name": "Sisiboy",
       "club": "Belarus",
@@ -426,6 +435,7 @@
     },
     {
       "id": "54",
+      "collection": "national",
       "first_name": "Матвей",
       "last_name": "Stiven",
       "club": "Russia",
@@ -434,6 +444,7 @@
     },
     {
       "id": "55",
+      "collection": "national",
       "first_name": "Эдгар",
       "last_name": "Funduk",
       "club": "Latvia",
