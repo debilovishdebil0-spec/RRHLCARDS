@@ -1230,27 +1230,38 @@ RANDOM_PACKS = {
         "title": "Обычный пак",
         "price": 500,
         "odds": {
-            "common": 55,
+            "common": 54,
             "rare": 40,
             "mythic": 4,
             "elite": 1,
+            "national": 1,
         },
     },
     "rare": {
         "title": "Редкий пак",
         "price": 1200,
         "odds": {
-            "rare": 80,
+            "rare": 77,
             "mythic": 15,
             "elite": 5,
+            "national": 3,
         },
     },
     "elite": {
         "title": "Элитный пак",
         "price": 3500,
         "odds": {
-            "mythic": 75,
+            "mythic": 68,
             "elite": 25,
+            "national": 7,
+        },
+    },
+    "national": {
+        "title": "Национальный пак",
+        "price": 300,
+        "odds": {
+            "common": 95,
+            "national": 5,
         },
     },
 }
