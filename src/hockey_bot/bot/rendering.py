@@ -1330,9 +1330,32 @@ CARD_IMAGE_KEYS = {
     "43": "Авгес",
 }
 
+CARD_EXACT_IMAGES = {
+    "44": "Воевод0У.png",
+    "45": "Елен0Б.png",
+    "46": "Китаец0Р.png",
+    "47": "Коваль0У.png",
+    "48": "Матейс0Б.png",
+    "49": "Милтон0Р.png",
+    "50": "Немос0Р.png",
+    "51": "Санж0К.png",
+    "52": "Санти0Р.png",
+    "53": "Сисибой0Б.png",
+    "54": "Стивен0Р.png",
+    "55": "Фундук0Л.png",
+}
 
 def card_asset_name(template_id: str, level: int) -> str:
     """Find a custom JPG or PNG for the card and its upgrade level."""
+
+    exact_name = CARD_EXACT_IMAGES.get(str(template_id))
+
+    if exact_name:
+        path = project_root() / "data" / "season_cards" / exact_name
+
+        if path.is_file():
+            return exact_name
+
     image_key = CARD_IMAGE_KEYS.get(str(template_id))
 
     if image_key:
@@ -1351,7 +1374,6 @@ def card_asset_name(template_id: str, level: int) -> str:
                     if path.is_file():
                         return name
 
-        # Файл без номера уровня, например Авгес.png.
         for extension in ("jpg", "png"):
             name = f"{image_key}.{extension}"
 
