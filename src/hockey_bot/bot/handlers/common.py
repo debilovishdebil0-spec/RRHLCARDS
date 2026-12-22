@@ -423,7 +423,7 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
         except Exception:
             pass
 
-    # Постоянное сообщение с результатом.
+    # Показываем результат с изображением выпавшей карточки.
     result_text = (
         "🎁 <b>Ежедневный дроп открыт!</b>\n\n"
         f"{texts.card_line(card)}\n\n"
@@ -431,9 +431,12 @@ async def on_daily_card(query: CallbackQuery, sf, user: User) -> None:
         "Следующий дроп можно получить через 5 часов."
     )
 
-    await query.message.answer(
+    await show(
+        query,
         result_text,
-        parse_mode="HTML",
+        keyboards.back_to_menu(),
+        visual="card",
+        cards=[card],
     )
 
 
