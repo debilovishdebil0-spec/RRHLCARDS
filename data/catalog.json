@@ -343,6 +343,102 @@
       "club": "Slovan",
       "position": "G",
       "base_ovr": 74
+    },
+    {
+      "id": "44",
+      "first_name": "Захар",
+      "last_name": "Voevod",
+      "club": "Ukraine",
+      "position": "LW",
+      "base_ovr": 84
+    },
+    {
+      "id": "45",
+      "first_name": "Александр",
+      "last_name": "Elen",
+      "club": "Belarus",
+      "position": "C",
+      "base_ovr": 84
+    },
+    {
+      "id": "46",
+      "first_name": "Китаец",
+      "last_name": "Kitaez",
+      "club": "Russia",
+      "position": "LW",
+      "base_ovr": 84
+    },
+    {
+      "id": "47",
+      "first_name": "Тихон",
+      "last_name": "Коваленко",
+      "club": "Ukraine",
+      "position": "LW",
+      "base_ovr": 84
+    },
+    {
+      "id": "48",
+      "first_name": "Матейс",
+      "last_name": "Mateys",
+      "club": "Belarus",
+      "position": "C",
+      "base_ovr": 84
+    },
+    {
+      "id": "49",
+      "first_name": "Артем",
+      "last_name": "Milton",
+      "club": "Russia",
+      "position": "RW",
+      "base_ovr": 85
+    },
+    {
+      "id": "50",
+      "first_name": "Кирилл",
+      "last_name": "Nemos",
+      "club": "Russia",
+      "position": "LW",
+      "base_ovr": 84
+    },
+    {
+      "id": "51",
+      "first_name": "Санж",
+      "last_name": "Sanzh",
+      "club": "Kazahstan",
+      "position": "LW",
+      "base_ovr": 75
+    },
+    {
+      "id": "52",
+      "first_name": "Максим",
+      "last_name": "Santi",
+      "club": "Russia",
+      "position": "G",
+      "base_ovr": 84
+    },
+    {
+      "id": "53",
+      "first_name": "Сисибой",
+      "last_name": "Sisiboy",
+      "club": "Belarus",
+      "position": "RW",
+      "base_ovr": 78
+    },
+    {
+      "id": "54",
+      "first_name": "Матвей",
+      "last_name": "Stiven",
+      "club": "Russia",
+      "position": "C",
+      "base_ovr": 85
+    },
+    {
+      "id": "55",
+      "first_name": "Эдгар",
+      "last_name": "Funduk",
+      "club": "Latvia",
+      "position": "C",
+      "base_ovr": 81
     }
   ]
 }
