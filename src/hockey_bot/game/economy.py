@@ -138,7 +138,39 @@ MAX_LEVEL = 5
 
 
 def quick_sell_price(base_ovr: int, level: int) -> int:
-    return max(25, 25 + (base_ovr - 65) * 10) + level * 40
+    ovr = min(99, base_ovr + level)
+
+    if ovr <= 69:
+        return 50
+
+    if ovr <= 74:
+        return 75
+
+    if ovr <= 77:
+        return 150
+
+    if ovr == 78:
+        return 200
+
+    if ovr == 79:
+        return 350
+
+    if ovr == 80:
+        return 600
+
+    if ovr == 81:
+        return 800
+
+    if ovr == 82:
+        return 1200
+
+    if ovr == 83:
+        return 1500
+
+    if ovr == 84:
+        return 2500
+
+    return 3500
 
 
 # Daily trophies: each of the first TROPHIES_PER_DAY rewarded wins of the day gives a trophy.
