@@ -10,7 +10,9 @@ from hockey_bot.game import (
     admin,
     preseason,
     promos as promo_service,
+    settings_store,
 )
+
 from hockey_bot.game.errors import GameError
 
 HELP = (
@@ -29,6 +31,7 @@ HELP = (
     "/preseason_list\n"
     '/preseason_edit ID "Команда 1" "Команда 2"\n'
     "/preseason_delete ID\n"
+    "/preseason_freeze on|off\n"
     "/preseason_result ID 1|2"
 )
 
@@ -301,6 +304,44 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             f"✅ Матч {match_id} удалён."
         )
 
+    @router.message(Command("preseason_freeze"))
+    async def preseason_freeze(
+        message: Message,
+        command: CommandObject,
+        sf,
+    ) -> None:
+        args = shlex.split(command.args or "")
+
+        if len(args) != 1 or args[0] not in ("on", "off"):
+            await message.answer(
+                "Неверный формат команды.\n\n"
+                "<code>/preseason_freeze on</code> — "
+                "заморозить все предикты.\n\n"
+                "<code>/preseason_freeze off</code> — "
+                "разморозить все предикты."
+            )
+            return
+
+        frozen = args[0] == "on"
+
+        async with sf() as session, session.begin():
+            await settings_store.set_preseason_frozen(
+                session,
+                frozen,
+            )
+
+        if frozen:
+            await message.answer(
+                "🔒 <b>Все предикты заморожены!</b>\n\n"
+                "Игроки больше не могут выбирать или менять "
+                "варианты ответа ни в одном матче."
+            )
+        else:
+            await message.answer(
+                "🔓 <b>Все предикты разморожены!</b>\n\n"
+                "Игроки снова могут выбирать и менять "
+                "варианты ответа во всех открытых матчах."
+            )
 
     @router.message(Command("preseason_result"))
     async def preseason_result(
