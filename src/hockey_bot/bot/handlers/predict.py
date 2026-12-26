@@ -14,14 +14,17 @@ from hockey_bot.bot.callbacks import MenuCb, PredCb, PreseasonCb
 from hockey_bot.bot.presentation import show
 from hockey_bot.bot.routes import RouteTable
 from hockey_bot.db.models import User
-from hockey_bot.game import preseason
+from hockey_bot.game import preseason, settings_store
 from hockey_bot.game.errors import GameError
 
 
 router = RouteTable("predict")
 
 
-def _home_text(matches) -> str:
+def _home_text(
+    matches,
+    predictions_frozen: bool = False,
+) -> str:
     lines = [
         "🏒 <b>ПРЕДСЕЗОННЫЙ ТУРНИР РРХЛ</b>",
         "",
@@ -29,6 +32,12 @@ def _home_text(matches) -> str:
         "Прогнозы бесплатные. За каждый правильный ответ начисляется 650 монет.",
         "",
     ]
+
+    if predictions_frozen:
+        lines.extend([
+            "🔒 <b>Приём прогнозов временно заморожен!</b>",
+            "",
+        ])
 
     if not matches:
         lines.append(
@@ -48,6 +57,15 @@ def _home_text(matches) -> str:
             )
             state = f"Победитель: {escape(winner)}"
 
+        elif predictions_frozen and pick == "home":
+            state = f"🔒 Ваш сохранённый прогноз: {home}"
+
+        elif predictions_frozen and pick == "away":
+            state = f"🔒 Ваш сохранённый прогноз: {away}"
+
+        elif predictions_frozen:
+            state = "🔒 Выбор варианта ответа закрыт"
+
         elif pick == "home":
             state = f"Ваш прогноз: {home}"
 
@@ -66,7 +84,7 @@ def _home_text(matches) -> str:
     return "\n".join(lines)
 
 
-async def _home(
+aasync def _home(
     target,
     sf,
     user: User,
@@ -77,9 +95,13 @@ async def _home(
             user.id,
         )
 
+        predictions_frozen = (
+            await settings_store.is_preseason_frozen(session)
+        )
+
     await show(
         target,
-        _home_text(matches),
+        _home_text(matches, predictions_frozen),
         keyboards.preseason_home(matches),
         visual=None,
     )
@@ -97,6 +119,10 @@ async def _match(
                 session,
                 user.id,
                 match_id,
+            )
+
+            predictions_frozen = (
+                await settings_store.is_preseason_frozen(session)
             )
     except GameError as exc:
         if isinstance(target, CallbackQuery):
@@ -138,27 +164,55 @@ async def _match(
             lines.append("Ваш прогноз не совпал с результатом.")
 
     else:
-        lines.append(
-            "Выберите команду, которая, по вашему мнению, победит."
-        )
-
-        if pick == "home":
+        if predictions_frozen:
             lines.append(
-                f"\nВаш текущий выбор: {escape(match.home_name)}"
-            )
-        elif pick == "away":
-            lines.append(
-                f"\nВаш текущий выбор: {escape(match.away_name)}"
+                "🔒 <b>Приём прогнозов временно заморожен.</b>"
             )
 
-        lines.append(
-            "\nПрогноз можно изменить до объявления результата."
-        )
+            if pick == "home":
+                lines.append(
+                    f"\nВаш сохранённый прогноз: "
+                    f"{escape(match.home_name)}"
+                )
+
+            elif pick == "away":
+                lines.append(
+                    f"\nВаш сохранённый прогноз: "
+                    f"{escape(match.away_name)}"
+                )
+
+            else:
+                lines.append(
+                    "\nВы не успели сделать прогноз до заморозки."
+                )
+
+        else:
+            lines.append(
+                "Выберите команду, которая, по вашему мнению, победит."
+            )
+
+            if pick == "home":
+                lines.append(
+                    f"\nВаш текущий выбор: {escape(match.home_name)}"
+                )
+
+            elif pick == "away":
+                lines.append(
+                    f"\nВаш текущий выбор: {escape(match.away_name)}"
+                )
+
+            lines.append(
+                "\nПрогноз можно изменить до объявления результата."
+            )
 
     await show(
         target,
         "\n".join(lines),
-        keyboards.preseason_match(match, pick),
+        keyboards.preseason_match(
+            match,
+            pick,
+            predictions_frozen,
+        ),
         visual=None,
     )
 
