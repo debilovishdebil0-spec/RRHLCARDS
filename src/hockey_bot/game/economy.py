@@ -1309,7 +1309,7 @@ RANDOM_PACKS = {
     },
     "rare": {
         "title": "Редкий пак",
-        "price": 1200,
+        "price": 1500,
         "odds": {
             "rare": 77,
             "mythic": 15,
@@ -1319,7 +1319,7 @@ RANDOM_PACKS = {
     },
     "elite": {
         "title": "Элитный пак",
-        "price": 3500,
+        "price": 3000,
         "odds": {
             "mythic": 68,
             "elite": 25,
@@ -1328,7 +1328,7 @@ RANDOM_PACKS = {
     },
     "new_year": {
         "title": "Новогодний пак",
-        "price": 300000,
+        "price": 450,
         "odds": {
             "common": 95,
             "new_year": 5,
