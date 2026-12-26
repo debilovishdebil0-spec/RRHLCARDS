@@ -13,6 +13,7 @@ from hockey_bot.db.models import (
     User,
 )
 from hockey_bot.game.errors import GameError, NotFound
+from hockey_bot.game.settings_store import is_preseason_frozen
 from hockey_bot.game.ledger import change_coins, lock_user
 
 
@@ -201,6 +202,12 @@ async def set_pick(
 
     if match.status != "open":
         raise GameError("Этот матч уже завершён. Прогноз закрыт.")
+
+    if await is_preseason_frozen(session):
+        raise GameError(
+            "🔒 Предикты временно заморожены администратором. "
+            "Выбор варианта ответа закрыт."
+        )
 
     await lock_user(session, user_id)
 
