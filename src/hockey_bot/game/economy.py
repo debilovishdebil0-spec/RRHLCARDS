@@ -1234,7 +1234,7 @@ RANDOM_PACKS = {
             "rare": 40,
             "mythic": 4,
             "elite": 1,
-            "national": 1,
+            "new_year": 1,
         },
     },
     "rare": {
@@ -1244,7 +1244,7 @@ RANDOM_PACKS = {
             "rare": 77,
             "mythic": 15,
             "elite": 5,
-            "national": 3,
+            "new_year": 3,
         },
     },
     "elite": {
@@ -1253,15 +1253,15 @@ RANDOM_PACKS = {
         "odds": {
             "mythic": 68,
             "elite": 25,
-            "national": 7,
+            "new_year": 7,
         },
     },
-    "national": {
-        "title": "Национальный пак",
-        "price": 300,
+    "new_year": {
+        "title": "Новогодний пак",
+        "price": 300000,
         "odds": {
             "common": 95,
-            "national": 5,
+            "new_year": 5,
         },
     },
 }
