@@ -73,6 +73,12 @@ class PredCb(CallbackData, prefix="pr"):
     page: int = 0
 
 
+class PreseasonCb(CallbackData, prefix="ps"):
+    action: str  # open | pick | back
+    match_id: int = 0
+    side: str = ""
+
+
 class ShopCb(CallbackData, prefix="sh"):
     action: str  # pass | plus | plus_buy
 
