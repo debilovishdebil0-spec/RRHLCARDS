@@ -137,40 +137,31 @@ UPGRADE_XP = (30, 90, 180, 320, 520)  # card XP in total for +1..+5 (about 2 wee
 MAX_LEVEL = 5
 
 
+QUICK_SELL_PRICES = {
+    **dict.fromkeys(range(65, 70), 25),
+    **dict.fromkeys(range(70, 75), 50),
+    75: 150,
+    76: 150,
+    77: 150,
+    78: 200,
+    79: 350,
+    80: 500,
+    81: 700,
+    82: 1200,
+    83: 1500,
+    84: 2500,
+    85: 4000,
+    86: 5000,
+    87: 7000,
+    88: 8000,
+    89: 10000,
+    90: 15000,
+}
+
+
 def quick_sell_price(base_ovr: int, level: int) -> int:
     ovr = min(99, base_ovr + level)
-
-    if ovr <= 69:
-        return 50
-
-    if ovr <= 74:
-        return 75
-
-    if ovr <= 77:
-        return 150
-
-    if ovr == 78:
-        return 200
-
-    if ovr == 79:
-        return 350
-
-    if ovr == 80:
-        return 600
-
-    if ovr == 81:
-        return 800
-
-    if ovr == 82:
-        return 1200
-
-    if ovr == 83:
-        return 1500
-
-    if ovr == 84:
-        return 2500
-
-    return 3500
+    return QUICK_SELL_PRICES.get(ovr, 0)
 
 
 # Daily trophies: each of the first TROPHIES_PER_DAY rewarded wins of the day gives a trophy.
@@ -612,16 +603,30 @@ CRAFT_COIN_REWARDS = {
 }
 
 
-def craft_coin_reward(base_ovr: int) -> int:
-    if 65 <= base_ovr <= 69:
-        return CRAFT_COIN_REWARDS["обычная"]
-    if 70 <= base_ovr <= 74:
-        return CRAFT_COIN_REWARDS["редкая"]
-    if 75 <= base_ovr <= 79:
-        return CRAFT_COIN_REWARDS["мифическая"]
-    if 80 <= base_ovr <= 85:
-        return CRAFT_COIN_REWARDS["элитная"]
-    return 0
+CRAFT_COIN_REWARDS = {
+    **dict.fromkeys(range(65, 70), 5),
+    **dict.fromkeys(range(70, 75), 10),
+    75: 20,
+    76: 20,
+    77: 20,
+    78: 35,
+    79: 50,
+    80: 75,
+    81: 180,
+    82: 220,
+    83: 250,
+    84: 400,
+    85: 650,
+    86: 800,
+    87: 1000,
+    88: 1350,
+    89: 1600,
+    90: 2000,
+}
+
+
+def craft_coin_reward(ovr: int) -> int:
+    return CRAFT_COIN_REWARDS.get(ovr, 0)
 # --- Quests (like Brawl Stars): random daily and weekly, fixed mega quests per season --------
 # (code, title, metric, target, pass XP, coins)
 DAILY_QUESTS: tuple[tuple[str, str, str, int, int, int], ...] = (
