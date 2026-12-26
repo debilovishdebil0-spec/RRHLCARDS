@@ -32,9 +32,10 @@ class CardsCb(CallbackData, prefix="cards"):
 
 
 class TradeCb(CallbackData, prefix="tr"):
-    action: str  # new | link | open | accept | give | ready | unready | chat | unchat | close
+    action: str  # new | link | open | accept | give | page | remove | coins_input | coins | ready | unready | chat | unchat | close
     trade_id: int = 0
     card_id: int = 0
+    page: int = 0
 
 
 class CardCb(CallbackData, prefix="card"):
