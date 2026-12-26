@@ -1467,8 +1467,8 @@ HUNT_TOP_REWARD_TITLE = "карта Team of the Week на выбор"
 TRADE_MAX_COINS = 20_000  # one side at most
 TRADE_COIN_STEPS = (100, 1000, 5000)  # buttons in the trade room
 # who may pay coins in a trade: no fresh accounts pouring their coins into a main one
-TRADE_COINS_MIN_MATCHES = 50
-TRADE_COINS_MIN_DAYS = 7
+TRADE_COINS_MIN_MATCHES = 30
+TRADE_COINS_MIN_DAYS = 2
 
 # --- RRHL Cards team cards (collection «staff», Card Studio «Staff · Seraph») -----------------------
 # A personal card of every team member: the player he chose, the role on a gold scroll. Its OVR
