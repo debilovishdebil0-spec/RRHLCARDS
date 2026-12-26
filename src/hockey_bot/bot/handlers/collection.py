@@ -298,7 +298,7 @@ async def on_card(query: CallbackQuery, callback_data: CardCb, sf, user: User) -
         return
 
     if action in ("sell", "craft"):
-        reward = economy.craft_coin_reward(card.base_ovr)
+        reward = economy.craft_coin_reward(card.ovr)
 
         if card.collection != "default":
             await query.answer(
