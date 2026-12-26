@@ -4,7 +4,13 @@ from aiogram import F, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
-from hockey_bot.game import admin, promos as promo_service
+from datetime import UTC, datetime
+
+from hockey_bot.game import (
+    admin,
+    preseason,
+    promos as promo_service,
+)
 from hockey_bot.game.errors import GameError
 
 HELP = (
@@ -18,6 +24,12 @@ HELP = (
     "/clan_rename номер_клана название\n"
     "/matchmaking on или off\n"
     "/opponents on или off"
+    "\n\nПредсезонный турнир:\n"
+    '/preseason_add "Команда 1" "Команда 2"\n'
+    "/preseason_list\n"
+    '/preseason_edit ID "Команда 1" "Команда 2"\n'
+    "/preseason_delete ID\n"
+    "/preseason_result ID 1|2"
 )
 
 
@@ -143,5 +155,202 @@ def build_router(admin_ids: frozenset[int]) -> Router:
             await message.answer("Операция отклонена. Проверьте аргументы и правила игры. /admin")
             return
         await message.answer("Готово.")
+
+    @router.message(Command("preseason_add"))
+    async def preseason_add(
+        message: Message,
+        command: CommandObject,
+        sf,
+    ) -> None:
+        try:
+            args = shlex.split(command.args or "")
+
+            if len(args) != 2:
+                raise ValueError
+
+            async with sf() as session, session.begin():
+                match = await preseason.add_match(
+                    session,
+                    args[0],
+                    args[1],
+                )
+
+        except ValueError:
+            await message.answer(
+                'Формат:\n'
+                '<code>/preseason_add "Команда 1" "Команда 2"</code>'
+            )
+            return
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        await message.answer(
+            "✅ Матч добавлен!\n\n"
+            f"<b>Матч {match.id}:</b>\n"
+            f"{match.home_name} — {match.away_name}"
+        )
+
+
+    @router.message(Command("preseason_list"))
+    async def preseason_list(
+        message: Message,
+        sf,
+    ) -> None:
+        async with sf() as session:
+            matches = await preseason.list_matches(session)
+
+        if not matches:
+            await message.answer("Матчи ещё не добавлены.")
+            return
+
+        lines = ["🏒 <b>Матчи предсезонного турнира</b>", ""]
+
+        for match in matches:
+            if match.status == "settled":
+                winner = (
+                    match.home_name
+                    if match.winner == "home"
+                    else match.away_name
+                )
+                status = f"Завершён · победитель: {winner}"
+            else:
+                status = "Открыт"
+
+            lines.append(
+                f"<b>Матч {match.id}:</b> "
+                f"{match.home_name} — {match.away_name}\n"
+                f"Статус: {status}"
+            )
+            lines.append("")
+
+        await message.answer("\n".join(lines))
+
+
+    @router.message(Command("preseason_edit"))
+    async def preseason_edit(
+        message: Message,
+        command: CommandObject,
+        sf,
+    ) -> None:
+        try:
+            args = shlex.split(command.args or "")
+
+            if len(args) != 3 or not args[0].isdigit():
+                raise ValueError
+
+            match_id = int(args[0])
+
+            async with sf() as session, session.begin():
+                match = await preseason.edit_match(
+                    session,
+                    match_id,
+                    args[1],
+                    args[2],
+                )
+
+        except ValueError:
+            await message.answer(
+                'Формат:\n'
+                '<code>/preseason_edit 1 "Команда 1" "Команда 2"</code>'
+            )
+            return
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        await message.answer(
+            f"✅ Матч {match.id} обновлён:\n"
+            f"{match.home_name} — {match.away_name}"
+        )
+
+
+    @router.message(Command("preseason_delete"))
+    async def preseason_delete(
+        message: Message,
+        command: CommandObject,
+        sf,
+    ) -> None:
+        try:
+            args = shlex.split(command.args or "")
+
+            if len(args) != 1 or not args[0].isdigit():
+                raise ValueError
+
+            match_id = int(args[0])
+
+            async with sf() as session, session.begin():
+                await preseason.delete_match(
+                    session,
+                    match_id,
+                )
+
+        except ValueError:
+            await message.answer(
+                "Формат: <code>/preseason_delete 1</code>"
+            )
+            return
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        await message.answer(
+            f"✅ Матч {match_id} удалён."
+        )
+
+
+    @router.message(Command("preseason_result"))
+    async def preseason_result(
+        message: Message,
+        command: CommandObject,
+        sf,
+    ) -> None:
+        try:
+            args = shlex.split(command.args or "")
+
+            if (
+                len(args) != 2
+                or not args[0].isdigit()
+                or args[1] not in ("1", "2")
+            ):
+                raise ValueError
+
+            match_id = int(args[0])
+            winner_side = "home" if args[1] == "1" else "away"
+
+            async with sf() as session, session.begin():
+                winner_name, rewarded = await preseason.set_result(
+                    session,
+                    match_id,
+                    winner_side,
+                    datetime.now(UTC),
+                )
+
+        except ValueError:
+            await message.answer(
+                "Формат:\n"
+                "<code>/preseason_result 1 1</code>\n\n"
+                "1 — победила первая команда.\n"
+                "2 — победила вторая команда."
+            )
+            return
+
+        except GameError as exc:
+            await message.answer(exc.message)
+            return
+
+        amount = len(rewarded) * preseason.REWARD_COINS
+
+        await message.answer(
+            "🏆 <b>Результат матча объявлен!</b>\n\n"
+            f"Матч: {match_id}\n"
+            f"Победитель: <b>{winner_name}</b>\n\n"
+            f"Правильных прогнозов: <b>{len(rewarded)}</b>\n"
+            f"Награда каждому: <b>650 монет</b>\n"
+            f"Всего начислено: <b>{amount}</b> монет."
+        )
 
     return router
