@@ -164,6 +164,7 @@ def main_menu() -> InlineKeyboardMarkup:
             _btn("❗Задания", MenuCb(action="tasks"), "trophy"),
             _btn("🏪Магазин", MenuCb(action="packs"), "shop"),
         ],
+        [_btn("🏒 Предикты", MenuCb(action="predict"), "event", "success")],
         *([[event]] if event is not None else []),
        [_btn("📊Рейтинги", MenuCb(action="top"), "top", "success")],
 [
@@ -1889,3 +1890,82 @@ def sbc_detail(code: str, h: str | None, transfers: bool = False) -> InlineKeybo
         _btn("Коллекция", CardsCb(page=0), "cards"),
     )
     return kb.as_markup()
+
+def preseason_home(matches) -> InlineKeyboardMarkup:
+    buttons = [
+        _btn(
+            f"Матч {match.id}",
+            PreseasonCb(action="open", match_id=match.id),
+            "event",
+            "success",
+        )
+        for match, _pick in matches
+    ]
+
+    rows = [
+        buttons[index:index + 2]
+        for index in range(0, len(buttons), 2)
+    ]
+
+    rows.append(
+        [_btn("Меню", MenuCb(action="main"))]
+    )
+
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def preseason_match(match, current_pick: str | None) -> InlineKeyboardMarkup:
+    rows = []
+
+    if match.status == "open":
+        home_text = (
+            f"✅ {match.home_name}"
+            if current_pick == "home"
+            else match.home_name
+        )
+
+        away_text = (
+            f"✅ {match.away_name}"
+            if current_pick == "away"
+            else match.away_name
+        )
+
+        rows.append(
+            [
+                _btn(
+                    home_text,
+                    PreseasonCb(
+                        action="pick",
+                        match_id=match.id,
+                        side="home",
+                    ),
+                    "event",
+                    "success",
+                ),
+                _btn(
+                    away_text,
+                    PreseasonCb(
+                        action="pick",
+                        match_id=match.id,
+                        side="away",
+                    ),
+                    "event",
+                    "success",
+                ),
+            ]
+        )
+
+    rows.append(
+        [
+            _btn(
+                "← К матчам",
+                PreseasonCb(action="back"),
+            ),
+            _btn(
+                "Меню",
+                MenuCb(action="main"),
+            ),
+        ]
+    )
+
+    return InlineKeyboardMarkup(inline_keyboard=rows)
