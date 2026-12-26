@@ -17,6 +17,7 @@ from hockey_bot.bot.callbacks import (
     MenuCb,
     PackCb,
     PickCb,
+    PreseasonCb,
     RemoveSlotCb,
     PredCb,
     ShopCb,
