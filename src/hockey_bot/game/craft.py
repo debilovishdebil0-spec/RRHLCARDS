@@ -79,7 +79,11 @@ async def buy_shop_card(
     owner = await lock_user(session, user_id)
 
     template = await session.get(CardTemplate, template_id)
-    if template is None or not template.enabled:
+    if (
+        template is None
+        or not template.enabled
+        or template.collection != "new_year_craft"
+    ):
         raise NotFound("Карточка больше недоступна.")
 
     if owner.craft_coins < price:
