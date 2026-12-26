@@ -370,9 +370,9 @@ TROPHY_BANDS: tuple[tuple[int, int, int], ...] = (
     (800, 4, 9),
     (900, 3, 10),
 )
-# After every RRHL Cards Pass season each card loses 20 % of its trophies, paid out as coins.
-TROPHY_RESET_SHARE = 0.2
-TROPHY_RESET_COINS_PER_TROPHY = 1
+# Card trophies are preserved between seasons.
+TROPHY_RESET_SHARE = 0.0
+TROPHY_RESET_COINS_PER_TROPHY = 0
 
 
 def trophy_band(trophies: int) -> tuple[int, int]:
