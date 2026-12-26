@@ -751,17 +751,39 @@ async def upgrade_card(
 
 async def quick_sell(session: AsyncSession, user_id: int, card_id: int) -> int:
     await lock_user(session, user_id)
+
     card = await get_card(session, user_id, card_id)
+
     if card.collection != "default":
         raise GameError("Карточки событий нельзя продать.")
-    in_lineup = await session.scalar(select(LineupSlot).where(LineupSlot.user_card_id == card_id))
+
+    in_lineup = await session.scalar(
+        select(LineupSlot).where(LineupSlot.user_card_id == card_id)
+    )
+
     if in_lineup is not None:
         raise GameError("Сначала уберите карточку из состава.")
+
     price = economy.quick_sell_price(card.base_ovr, card.level)
-    applied = await change_coins(session, user_id, price, "quick_sell", f"sell:{card_id}")
+
+    if price <= 0:
+        raise GameError("Для карточек выше 90 OVR цена продажи не установлена.")
+
+    applied = await change_coins(
+        session,
+        user_id,
+        price,
+        "quick_sell",
+        f"sell:{card_id}",
+    )
+
     if not applied:
         raise AlreadyDone("Карточка уже продана.")
-    await session.execute(delete(UserCard).where(UserCard.id == card_id))
+
+    await session.execute(
+        delete(UserCard).where(UserCard.id == card_id)
+    )
+
     return price
 
 async def sell_duplicates(
