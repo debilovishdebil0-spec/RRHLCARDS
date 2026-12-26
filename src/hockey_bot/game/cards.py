@@ -21,6 +21,7 @@ from hockey_bot.sim.types import SLOTS, STAT_KEYS, Lineup, PlayerCard
 COLLECTION_NAMES = {
     "national": "Национальная",
     "new_year": "Новогодняя",
+    "new_year_craft": "Новогодняя · Крафт",
     "default": "Default",
     "first_line": "First Line",
     "totw": "Team of the Week",
