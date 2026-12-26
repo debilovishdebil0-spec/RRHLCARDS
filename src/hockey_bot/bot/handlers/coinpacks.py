@@ -54,7 +54,7 @@ def screen_kb() -> InlineKeyboardMarkup:
                     key=secrets.token_hex(6),
                 ),
                 "packs",
-                "success",
+                "danger" if kind == "new_year" else "success",
             )
         ])
 
