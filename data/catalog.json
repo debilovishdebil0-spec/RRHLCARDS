@@ -503,7 +503,7 @@
       "first_name": "Жырная",
       "last_name": "Йили",
       "club": "Slovan",
-      "position": "GK",
+      "position": "G",
       "base_ovr": 70
     },
     {
@@ -530,7 +530,7 @@
       "first_name": "Красоткин",
       "last_name": "Krasotkin",
       "club": "Jokerit",
-      "position": "GK",
+      "position": "G",
       "base_ovr": 77
     },
     {
@@ -539,7 +539,7 @@
       "first_name": "Максим",
       "last_name": "Santi",
       "club": "Avtomobilist",
-      "position": "GK",
+      "position": "G",
       "base_ovr": 87
     },
     {
@@ -566,7 +566,7 @@
       "first_name": "Редакт",
       "last_name": "Redact",
       "club": "Slovan",
-      "position": "GK",
+      "position": "G",
       "base_ovr": 82
     },
     {
