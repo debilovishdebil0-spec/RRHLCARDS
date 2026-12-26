@@ -20,6 +20,7 @@ from hockey_bot.sim.types import SLOTS, STAT_KEYS, Lineup, PlayerCard
 
 COLLECTION_NAMES = {
     "national": "Национальная",
+    "new_year": "Новогодняя",
     "default": "Default",
     "first_line": "First Line",
     "totw": "Team of the Week",
@@ -63,7 +64,6 @@ COLLECTION_NAMES = {
     "neon_sunset": "Neon Coast · Sunset",
     "album": "Альбом · Эксклюзив",
 }
-
 
 @dataclass(frozen=True, slots=True)
 class OwnedCard:
