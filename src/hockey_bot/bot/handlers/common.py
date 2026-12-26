@@ -666,7 +666,12 @@ async def on_top_career(query: CallbackQuery, sf, user: User) -> None:
     await show(query, await _career_top_text(sf, user), keyboards.tops("top_career"), visual="top")
 
 
-async def _career(target, sf, user: User, claim: bool = False) -> None:
+async def _career(
+    target,
+    sf,
+    user: User,
+    claim: bool = False,
+) -> None:
     from hockey_bot.game import career
 
     if not career.is_open():
@@ -675,16 +680,40 @@ async def _career(target, sf, user: User, claim: bool = False) -> None:
         else:
             await target.answer("Скоро!")
         return
+
     async with sf() as session, session.begin():
-        fresh = await session.get(User, user.id, with_for_update=claim)
-        got = await career.claim(session, fresh) if claim else []
+        fresh = await session.get(
+            User,
+            user.id,
+            with_for_update=claim,
+        )
+
+        if claim:
+            got, errors = await career.claim(session, fresh)
+        else:
+            got, errors = [], []
+
         view = await career.view(session, fresh)
         tiles = await career.exclusive_cards(session)
+
     if isinstance(target, CallbackQuery):
-        await target.answer(("Награды получены" if got else "Нечего забирать") if claim else None)
+        if claim:
+            if got and errors:
+                answer = "Часть наград получена"
+            elif got:
+                answer = "Награды получены"
+            elif errors:
+                answer = "Не удалось выдать некоторые награды"
+            else:
+                answer = "Нечего забирать"
+
+            await target.answer(answer)
+        else:
+            await target.answer()
+
     await show(
         target,
-        texts.career_text(view, got),
+        texts.career_text(view, got, errors),
         keyboards.career(view.pending),
         visual="career",
         cards=tiles,
