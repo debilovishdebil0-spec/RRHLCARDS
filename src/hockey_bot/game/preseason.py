@@ -150,6 +150,7 @@ async def edit_match(
     return match
 
 
+
 async def delete_match(
     session: AsyncSession,
     match_id: int,
@@ -163,22 +164,9 @@ async def delete_match(
     if match is None:
         raise NotFound("Матч не найден.")
 
-    if match.status != "open":
-        raise GameError("Завершённый матч удалить нельзя.")
-
-    count = await session.scalar(
-        select(func.count())
-        .select_from(PreseasonPick)
-        .where(PreseasonPick.match_id == match_id)
-    )
-
-    if count:
-        raise GameError(
-            "На этот матч уже сделаны прогнозы. Удаление невозможно."
-        )
-
     await session.delete(match)
     await session.flush()
+
 
 
 async def set_pick(
