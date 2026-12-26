@@ -28,7 +28,7 @@ async def exchange_card(
     if card.collection != "default":
         raise GameError("Карточки событий нельзя обменять.")
 
-    reward = economy.craft_coin_reward(card.base_ovr)
+    reward = economy.craft_coin_reward(card.ovr)
 
     if reward <= 0:
         raise GameError("Карточку этой редкости нельзя обменять.")
