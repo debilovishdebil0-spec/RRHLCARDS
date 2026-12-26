@@ -81,7 +81,25 @@ PICKS: dict[str, tuple[str, int, str, int | None]] = {
     "totw5": ("Team of the Week · Week 05 на выбор", 1, "totw", None),
     "totw6": ("Team of the Week · Week 06 на выбор", 1, "totw", None),
     "totm10": ("Team of the Month · Октябрь на выбор", 1, "totm", None),
+    "choice_common": ("Обычный пак · 65–69 на выбор", 1, "default", 69),
+    "choice_rare": ("Редкий пак · 70–74 на выбор", 1, "default", 74),
+    "choice_elite": ("Элитный пак · 75–85 на выбор", 1, "default", 85),
+    "choice_new_year": ("Новогодний пак · карточка на выбор", 1, "new_year", None),
 }
+
+COIN_CHOICE_PACKS = (
+    "choice_common",
+    "choice_rare",
+    "choice_elite",
+    "choice_new_year",
+)
+
+PICK_MIN_OVR = {
+    "choice_common": 65,
+    "choice_rare": 70,
+    "choice_elite": 75,
+}
+
 # choices limited to the cards whose template id ends with this (one TOTW week of the collection)
 PICK_ID_SUFFIX = {
     "totw2": "_W02",
@@ -124,7 +142,18 @@ def promos() -> tuple[dict, ...]:
 # coin shop: type -> price
 # Prices of 12.10 (real players play ~3-10 matches a day, not 33): a choice up to 75 is ~4 days of
 # 10 matches, a TOTW promo card ~5 days. See docs/ECONOMY.md «Prices of 12.10».
-SHOP_PRICES = {"single": 250, "standard": 600, "pick72": 1200, "pick74": 2500, "pick75": 4000}
+SHOP_PRICES = {
+    "single": 250,
+    "standard": 600,
+    "pick72": 1200,
+    "pick74": 2500,
+    "pick75": 4000,
+
+    "choice_common": 500,
+    "choice_rare": 1500,
+    "choice_elite": 3000,
+    "choice_new_year": 450,
+}
 STANDARD_PACK_PRICE = SHOP_PRICES["standard"]
 SINGLE_PACK_PRICE = SHOP_PRICES["single"]
 FREE_PACK_AFTER_MATCHES = 3
