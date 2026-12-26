@@ -1036,25 +1036,56 @@ def trade_room(
     chatting: bool,
     version: int = 0,
     my_coins: int = 0,
+    page: int = 0,
 ) -> InlineKeyboardMarkup:
     kb = InlineKeyboardBuilder()
+
     if my_ready:
-        kb.row(_btn("Снять подтверждение", TradeCb(action="unready", trade_id=trade_id)))
+        kb.row(
+            _btn(
+                "Снять подтверждение",
+                TradeCb(action="unready", trade_id=trade_id),
+            )
+        )
     else:
-        kb.row(  # card_id carries the version of the trade on the screen
+        kb.row(
             _btn(
                 "Подтвердить обмен",
-                TradeCb(action="ready", trade_id=trade_id, card_id=version),
+                TradeCb(
+                    action="ready",
+                    trade_id=trade_id,
+                    card_id=version,
+                ),
                 style="success",
             )
         )
-    ordered = sorted(cards, key=lambda c: (c.id not in chosen, -c.ovr, c.id))
-    for card in ordered[:10]:
+
+    ordered = sorted(
+        cards,
+        key=lambda c: (-c.ovr, c.last_name, c.id),
+    )
+
+    cards_per_page = 10
+    total_pages = max(
+        1,
+        (len(ordered) + cards_per_page - 1) // cards_per_page,
+    )
+
+    page = max(0, min(page, total_pages - 1))
+
+    start = page * cards_per_page
+    end = start + cards_per_page
+
+    for card in ordered[start:end]:
         mark = "✓ " if card.id in chosen else "+ "
 
         card_button = _btn(
             f"{mark}{card.short_name} · {card.position} · OVR {card.ovr}",
-            TradeCb(action="give", trade_id=trade_id, card_id=card.id),
+            TradeCb(
+                action="give",
+                trade_id=trade_id,
+                card_id=card.id,
+            ),
             _pos(card.position),
         )
 
@@ -1063,29 +1094,98 @@ def trade_room(
                 card_button,
                 _btn(
                     "Убрать",
-                    TradeCb(action="remove", trade_id=trade_id, card_id=card.id),
+                    TradeCb(
+                        action="remove",
+                        trade_id=trade_id,
+                        card_id=card.id,
+                    ),
                     style="danger",
                 ),
             )
         else:
             kb.row(card_button)
+
+    if total_pages > 1:
+        navigation = []
+
+        if page > 0:
+            navigation.append(
+                _btn(
+                    "◀ Назад",
+                    TradeCb(
+                        action="page",
+                        trade_id=trade_id,
+                        page=page - 1,
+                    ),
+                )
+            )
+
+        navigation.append(
+            _btn(
+                f"{page + 1}/{total_pages}",
+                TradeCb(
+                    action="page",
+                    trade_id=trade_id,
+                    page=page,
+                ),
+            )
+        )
+
+        if page < total_pages - 1:
+            navigation.append(
+                _btn(
+                    "Вперёд ▶",
+                    TradeCb(
+                        action="page",
+                        trade_id=trade_id,
+                        page=page + 1,
+                    ),
+                )
+            )
+
+        kb.row(*navigation)
+
+    kb.row(
+        _btn(
+            "Указать сумму монет",
+            TradeCb(
+                action="coins_input",
+                trade_id=trade_id,
+            ),
+        )
+    )
+
     if my_coins:
         kb.row(
             _btn(
-                "Убрать",
-                TradeCb(action="coins", trade_id=trade_id),
+                "Убрать монеты",
+                TradeCb(
+                    action="coins",
+                    trade_id=trade_id,
+                ),
                 style="danger",
             )
         )
+
     kb.row(
         _btn("Выйти из чата", TradeCb(action="unchat", trade_id=trade_id))
         if chatting
-        else _btn("Написать в чат", TradeCb(action="chat", trade_id=trade_id), "challenge")
+        else _btn(
+            "Написать в чат",
+            TradeCb(action="chat", trade_id=trade_id),
+            "challenge",
+        )
     )
+
     kb.row(
-        _btn("Закрыть обмен", TradeCb(action="close", trade_id=trade_id), style="danger"),
+        _btn(
+            "Закрыть обмен",
+            TradeCb(action="close", trade_id=trade_id),
+            style="danger",
+        ),
         _btn("К обменам", MenuCb(action="trades")),
     )
+
     return kb.as_markup()
 
 
