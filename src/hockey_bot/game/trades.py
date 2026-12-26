@@ -392,50 +392,90 @@ async def set_ready(
 
 async def _swap(session: AsyncSession, trade: Trade, now: datetime) -> None:
     assert trade.to_user_id is not None
+
     first, second = sorted((trade.from_user_id, trade.to_user_id))
-    users = {first: await lock_user(session, first), second: await lock_user(session, second)}
-    owner, partner = users[trade.from_user_id], users[trade.to_user_id]
+    users = {
+        first: await lock_user(session, first),
+        second: await lock_user(session, second),
+    }
+
+    owner = users[trade.from_user_id]
+    partner = users[trade.to_user_id]
+
     give_ids = await _items(session, trade.id, owner.id)
     take_ids = await _items(session, trade.id, partner.id)
+
     try:
-        give_rows = [(await _check(session, owner, i, lock=True))[0] for i in give_ids]
-        take_rows = [(await _check(session, partner, i, lock=True))[0] for i in take_ids]
+        give_rows = [
+            (await _check(session, owner, card_id, lock=True))[0]
+            for card_id in give_ids
+        ]
+        take_rows = [
+            (await _check(session, partner, card_id, lock=True))[0]
+            for card_id in take_ids
+        ]
     except GameError:
         trade.from_ready = trade.to_ready = False
         raise
-    # Убираем карточки из составов перед передачей новому владельцу.
+
     moved = give_ids + take_ids
+
     if moved:
         await session.execute(
             delete(LineupSlot).where(LineupSlot.user_card_id.in_(moved))
         )
+
     try:
         for payer, payee, coins in (
             (owner, partner, trade.from_coins),
             (partner, owner, trade.to_coins),
         ):
             if coins > 0:
-                await change_coins(session, payer.id, -coins, "trade", f"trade:{trade.id}:pay")
-                await change_coins(session, payee.id, coins, "trade", f"trade:{trade.id}:get")
+                await change_coins(
+                    session,
+                    payer.id,
+                    -coins,
+                    "trade",
+                    f"trade:{trade.id}:pay",
+                )
+                await change_coins(
+                    session,
+                    payee.id,
+                    coins,
+                    "trade",
+                    f"trade:{trade.id}:get",
+                )
     except GameError:
         trade.from_ready = trade.to_ready = False
         raise
-    for row, new_owner in [(r, partner) for r in give_rows] + [(r, owner) for r in take_rows]:
+
+    for row, new_owner in (
+        [(row, partner) for row in give_rows]
+        + [(row, owner) for row in take_rows]
+    ):
         row.user_id = new_owner.id
         row.acquired_matches = new_owner.matches_played
-        row.trophies = 0
+        # Card trophies are preserved when ownership changes.
         row.source = f"trade:{trade.id}"
-    trade.status, trade.done_at = "done", now
+
+    trade.status = "done"
+    trade.done_at = now
+
     others = select(TradeItem.trade_id).where(
-        TradeItem.card_id.in_(moved), TradeItem.trade_id != trade.id
+        TradeItem.card_id.in_(moved),
+        TradeItem.trade_id != trade.id,
     )
+
     await session.execute(
         update(Trade)
-        .where(Trade.id.in_(others), Trade.status.in_(ACTIVE))
+        .where(
+            Trade.id.in_(others),
+            Trade.status.in_(ACTIVE),
+        )
         .values(status="cancelled")
     )
-    await _leave_chats(session, trade.id)
 
+    await _leave_chats(session, trade.id)
 
 async def _leave_chats(session: AsyncSession, trade_id: int) -> None:
     await session.execute(
