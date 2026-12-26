@@ -84,7 +84,7 @@ def _home_text(
     return "\n".join(lines)
 
 
-aasync def _home(
+async def _home(
     target,
     sf,
     user: User,
