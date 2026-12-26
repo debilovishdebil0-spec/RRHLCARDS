@@ -31,6 +31,8 @@ def _rules() -> str:
         f"До {economy.TRADE_MAX_CARDS} карточек с каждой стороны — можно несколько за одну. "
         "К картам можно добавить монеты или отдать монеты за карту — без комиссии "
         "(монеты на монеты не меняются). "
+        "Сумму монет можно указать самостоятельно. "
+        "Для передачи монет нужно сыграть минимум 50 матчей и провести в игре не менее 7 дней. "
         "Любые карточки можно обменивать сразу после получения, в том числе карточки из состава. "
         "При успешном обмене карточка автоматически убирается из состава. "
         "Уровень и опыт переходят вместе с карточкой, очки карты обнуляются."
@@ -40,6 +42,8 @@ def _rules() -> str:
 # the room message each player has open: (trade, user) -> (chat, message); a change by one
 # side redraws the other side's screen, so nobody confirms a trade they no longer see
 ROOMS: dict[tuple[int, int], tuple[int, int]] = {}
+ROOM_PAGES: dict[tuple[int, int], int] = {}
+_COIN_PROMPTS: dict[int, int] = {}
 _PINGED: set[tuple[int, int]] = set()
 
 
@@ -144,37 +148,50 @@ async def on_new(query: CallbackQuery, sf, user: User) -> None:
 
 
 async def _room_content(target, sf, user: User, trade_id: int):
-    """(text, keyboard, cards) of an open room; other states are shown here (target) and
-    give None. Without a target (a redraw for the partner) they just give None."""
+    """Build the current trade room screen."""
+
     async with sf() as session:
         r = await trades.room(session, trade_id, user.id)
         mine_all = await trades.tradable_cards(session, r.me)
+
     name = texts.name(r.other)
     t = r.trade
+
     if t.status == "invited" and r.i_invited:
         text = (
             texts.icon(*ICON)
             + f"<b>Обмен с {name}</b>\n\nПриглашение отправлено — ждём, когда {name} примет "
             "его. После этого вы оба сможете добавлять карточки."
         )
+
         if target is not None:
             await show(target, text, keyboards.trade_waiting(t.id), visual=None)
+
         return None
+
     if t.status == "invited":
         text = (
-            texts.icon(*ICON) + f"<b>{name} приглашает вас обменяться карточками</b>\n\n"
+            texts.icon(*ICON)
+            + f"<b>{name} приглашает вас обменяться карточками</b>\n\n"
             "Примите приглашение — откроется обмен: вы оба добавите карточки, сможете "
-            "обсудить всё в чате и подтвердить.\n\n" + _rules()
+            "обсудить всё в чате и подтвердить.\n\n"
+            + _rules()
         )
+
         if target is not None:
             await show(target, text, keyboards.trade_invite(t.id), visual=None)
+
         return None
+
     if t.status not in trades.ACTIVE:
         if target is not None:
             await _tab(target, sf, user)
+
         return None
+
     async with sf() as session:
         chatting = (await session.get(User, user.id)).chat_trade_id == t.id
+
     lines = [
         texts.icon(*ICON) + f"<b>Обмен с {name}</b>",
         "",
@@ -185,22 +202,54 @@ async def _room_content(target, sf, user: User, trade_id: int):
         f"{_ready(r.their_ready)}",
         _list(r.theirs, r.their_coins),
     ]
+
     if r.chat:
         lines += ["", "<b>Чат</b>"] + [
-            f"{escape(author)}: {escape(line)}" for author, line in r.chat
+            f"{escape(author)}: {escape(line)}"
+            for author, line in r.chat
         ]
+
     lines += [
         "",
-        "Отмечайте свои карточки кнопками ниже. Обмен пройдёт, когда подтвердят оба; любое "
-        "изменение карточек снимает подтверждения.",
+        "Отмечайте свои карточки кнопками ниже. "
+        "Чтобы увидеть остальные карточки, переключайте страницы.",
+        "Обмен пройдёт, когда подтвердят оба; любое изменение предложения снимает подтверждения.",
     ]
+
     if chatting:
-        lines.append("Вы в чате обмена: просто пишите сообщения, они уйдут партнёру.")
+        lines.append(
+            "Вы в чате обмена: просто пишите сообщения, они уйдут партнёру."
+        )
+
     chosen = {c.id for c in r.mine}
+
     cards = list({c.id: c for c in mine_all + r.mine}.values())
+
+    cards.sort(
+        key=lambda c: (-c.ovr, c.last_name, c.id)
+    )
+
+    page_key = (trade_id, user.id)
+
+    total_pages = max(1, (len(cards) + 9) // 10)
+
+    page = ROOM_PAGES.get(page_key, 0)
+    page = max(0, min(page, total_pages - 1))
+
+    ROOM_PAGES[page_key] = page
+
     return (
         "\n".join(lines),
-        keyboards.trade_room(t.id, cards, chosen, r.my_ready, chatting, version(r), r.my_coins),
+        keyboards.trade_room(
+            t.id,
+            cards,
+            chosen,
+            r.my_ready,
+            chatting,
+            version(r),
+            r.my_coins,
+            page,
+        ),
         (r.mine + r.theirs)[:10],
     )
 
@@ -263,19 +312,167 @@ async def cmd_trade(message: Message, command: CommandObject, sf, user: User) ->
 
 
 class TradeText(Filter):
-    """Plain text while chatting in a trade, or a Telegram ID right after «Новый обмен»."""
+    """Text in trade chat, coin input, or Telegram ID after «Новый обмен»."""
 
-    async def __call__(self, message: Message, sf=None, user: User | None = None):
+    async def __call__(
+        self,
+        message: Message,
+        sf=None,
+        user: User | None = None,
+    ):
         if user is None or sf is None or not message.text or message.text.startswith("/"):
             return False
+
+        coin_trade_id = _COIN_PROMPTS.get(user.id)
+
+        if coin_trade_id is not None:
+            return {
+                "chat_trade_id": None,
+                "trade_coin_id": coin_trade_id,
+            }
+
         now = datetime.now(UTC)
+
         async with sf() as session:
             trade = await trades.chat_trade(session, user.id, now)
+
             if trade is not None:
-                return {"chat_trade_id": trade.id}
-            if message.text.strip().isdigit() and await trades.waits_for_id(session, user.id, now):
-                return {"chat_trade_id": None}
+                return {
+                    "chat_trade_id": trade.id,
+                    "trade_coin_id": None,
+                }
+
+            if (
+                message.text.strip().isdigit()
+                and await trades.waits_for_id(session, user.id, now)
+            ):
+                return {
+                    "chat_trade_id": None,
+                    "trade_coin_id": None,
+                }
+
         return False
+
+
+@router.message(F.text, TradeText())
+async def on_trade_text(
+    message: Message,
+    sf,
+    user: User,
+    chat_trade_id: int | None,
+    trade_coin_id: int | None = None,
+) -> None:
+
+    if trade_coin_id is not None:
+        entered = (message.text or "").strip()
+
+        if entered.casefold() in {"отмена", "cancel"}:
+            _COIN_PROMPTS.pop(user.id, None)
+            await message.answer("Ввод суммы отменён.")
+            return
+
+        raw = entered.replace(" ", "").replace("\u00a0", "")
+
+        if not raw.isdigit() or len(raw) > 10:
+            await message.answer(
+                "Введите целое положительное число монет. "
+                "Для отмены напишите «отмена»."
+            )
+            return
+
+        amount = int(raw)
+
+        if amount <= 0:
+            await message.answer(
+                "Сумма должна быть больше нуля. "
+                "Чтобы убрать монеты из обмена, используйте кнопку «Убрать монеты»."
+            )
+            return
+
+        now = datetime.now(UTC)
+
+        try:
+            async with sf() as session:
+                before = await trades.room(
+                    session,
+                    trade_coin_id,
+                    user.id,
+                )
+
+            async with sf() as session, session.begin():
+                amount = await trades.set_coins(
+                    session,
+                    user.id,
+                    trade_coin_id,
+                    amount,
+                    now,
+                )
+
+        except GameError as exc:
+            _COIN_PROMPTS.pop(user.id, None)
+            await message.answer(exc.message)
+            return
+
+        _COIN_PROMPTS.pop(user.id, None)
+
+        await message.answer(
+            f"✅ В обмен добавлено <b>{amount}</b> монет."
+        )
+
+        await _room_screen(
+            message,
+            sf,
+            user,
+            trade_coin_id,
+        )
+
+        await refresh_partner(
+            message.bot,
+            sf,
+            before.other,
+            trade_coin_id,
+            f"{texts.name(before.me)} изменил сумму монет в обмене.",
+        )
+
+        return
+
+    if chat_trade_id is None:
+        await _invite(
+            message,
+            sf,
+            user,
+            message.text or "",
+        )
+        return
+
+    try:
+        async with sf() as session, session.begin():
+            trade, other = await trades.say(
+                session,
+                user.id,
+                chat_trade_id,
+                message.text or "",
+                datetime.now(UTC),
+            )
+
+            me = await session.get(User, user.id)
+
+    except GameError as exc:
+        await message.answer(exc.message)
+        return
+
+    await _notify(
+        message.bot,
+        other,
+        f"💬 <b>{texts.name(me)}</b> (обмен): "
+        f"{escape((message.text or '')[:500])}",
+        keyboards.trade_chat_reply(trade.id),
+    )
+
+    await message.answer(
+        "Отправлено.",
+        reply_markup=keyboards.trade_chat_sent(trade.id),
+    )
 
 
 @router.message(F.text, TradeText())
@@ -334,6 +531,38 @@ async def on_accept(query: CallbackQuery, callback_data: TradeCb, sf, user: User
         _open_kb(trade.id),
     )
 
+@router.callback_query(TradeCb.filter(F.action == "page"))
+async def on_trade_page(
+    query: CallbackQuery,
+    callback_data: TradeCb,
+    sf,
+    user: User,
+) -> None:
+    try:
+        async with sf() as session:
+            await trades.room(
+                session,
+                callback_data.trade_id,
+                user.id,
+            )
+
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+
+    ROOM_PAGES[(callback_data.trade_id, user.id)] = max(
+        0,
+        callback_data.page,
+    )
+
+    await query.answer()
+
+    await _room_screen(
+        query,
+        sf,
+        user,
+        callback_data.trade_id,
+    )
 
 @router.callback_query(TradeCb.filter(F.action == "give"))
 async def on_give(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
@@ -410,29 +639,90 @@ async def on_remove(query: CallbackQuery, callback_data: TradeCb, sf, user: User
         f"{texts.name(before.me)} изменил карточки в обмене.",
     )
 
-@router.callback_query(TradeCb.filter(F.action == "coins"))
-async def on_coins(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
-    """+100 / +1000 / +5000 coins to my side, or 0: take my coins back."""
-    now = datetime.now(UTC)
+@router.callback_query(TradeCb.filter(F.action == "coins_input"))
+async def on_coins_input(
+    query: CallbackQuery,
+    callback_data: TradeCb,
+    sf,
+    user: User,
+) -> None:
     try:
         async with sf() as session:
-            before = await trades.room(session, callback_data.trade_id, user.id)
-        amount = before.my_coins + callback_data.card_id if callback_data.card_id else 0
-        async with sf() as session, session.begin():
-            amount = await trades.set_coins(session, user.id, callback_data.trade_id, amount, now)
+            r = await trades.room(
+                session,
+                callback_data.trade_id,
+                user.id,
+            )
+
+        if r.trade.status != "open":
+            raise GameError("Сначала игрок должен принять приглашение.")
+
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
-    await query.answer(f"Монет в обмене: {amount}")
-    await _room_screen(query, sf, user, callback_data.trade_id)
+
+    _COIN_PROMPTS[user.id] = callback_data.trade_id
+
+    await query.answer("Ожидаю сумму")
+
+    if isinstance(query.message, Message):
+        await query.message.answer(
+            "🪙 <b>Укажите сумму монет</b>\n\n"
+            "Отправьте следующим сообщением целое число монет, "
+            "которое хотите добавить в обмен.\n\n"
+            "Эта сумма заменит предыдущую, если вы уже добавляли монеты.\n\n"
+            "Для отмены напишите: <code>отмена</code>"
+        )
+
+
+@router.callback_query(TradeCb.filter(F.action == "coins"))
+async def on_coins(
+    query: CallbackQuery,
+    callback_data: TradeCb,
+    sf,
+    user: User,
+) -> None:
+    now = datetime.now(UTC)
+
+    try:
+        async with sf() as session:
+            before = await trades.room(
+                session,
+                callback_data.trade_id,
+                user.id,
+            )
+
+        async with sf() as session, session.begin():
+            await trades.set_coins(
+                session,
+                user.id,
+                callback_data.trade_id,
+                0,
+                now,
+            )
+
+    except GameError as exc:
+        await query.answer(exc.message, show_alert=True)
+        return
+
+    _COIN_PROMPTS.pop(user.id, None)
+
+    await query.answer("Монеты убраны из обмена")
+
+    await _room_screen(
+        query,
+        sf,
+        user,
+        callback_data.trade_id,
+    )
+
     await refresh_partner(
         query.bot,
         sf,
         before.other,
         callback_data.trade_id,
-        f"{texts.name(before.me)} изменил монеты в обмене.",
+        f"{texts.name(before.me)} убрал монеты из обмена.",
     )
-
 
 @router.callback_query(TradeCb.filter(F.action.in_({"ready", "unready"})))
 async def on_ready(query: CallbackQuery, callback_data: TradeCb, sf, user: User) -> None:
@@ -455,6 +745,11 @@ async def on_ready(query: CallbackQuery, callback_data: TradeCb, sf, user: User)
         await query.answer(exc.message, show_alert=True)
         return
     if trade.status == "done":
+        _COIN_PROMPTS.pop(user.id, None)
+        _COIN_PROMPTS.pop(r.other.id, None)
+
+        ROOM_PAGES.pop((trade.id, user.id), None)
+        ROOM_PAGES.pop((trade.id, r.other.id), None)
         await query.answer("Обмен состоялся")
         await show(
             query,
@@ -525,6 +820,11 @@ async def on_close(query: CallbackQuery, callback_data: TradeCb, sf, user: User)
     except GameError as exc:
         await query.answer(exc.message, show_alert=True)
         return
+    _COIN_PROMPTS.pop(user.id, None)
+    _COIN_PROMPTS.pop(r.other.id, None)
+
+    ROOM_PAGES.pop((callback_data.trade_id, user.id), None)
+    ROOM_PAGES.pop((callback_data.trade_id, r.other.id), None)
     await query.answer("Обмен закрыт")
     await _tab(query, sf, user)
     await _notify(query.bot, r.other, f"{texts.name(r.me)} закрыл обмен.", keyboards.trade_back())
