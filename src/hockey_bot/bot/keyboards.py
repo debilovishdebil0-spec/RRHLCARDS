@@ -781,19 +781,20 @@ def card_actions(
             card.level,
         )
 
-        kb.row(
-            _btn(
-                f"Продать за {price} монет",
-                CardCb(
-                    card_id=card.id,
-                    action="sell",
-                ),
+        if price > 0:
+            kb.row(
+                _btn(
+                    f"Продать за {price} монет",
+                    CardCb(
+                        card_id=card.id,
+                        action="sell",
+                    ),
+                )
             )
-        )
 
-        reward = economy.craft_coin_reward(card.base_ovr)
+        reward = economy.craft_coin_reward(card.ovr)
 
-        if reward:
+        if reward > 0:
             kb.row(
                 _btn(
                     f"Обменять на {reward} крафт-коинов",
