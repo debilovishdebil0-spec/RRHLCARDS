@@ -451,6 +451,150 @@
       "club": "Latvia",
       "position": "C",
       "base_ovr": 81
+    },
+    {
+      "id": "56",
+      "collection": "new_year",
+      "first_name": "Алиса",
+      "last_name": "Qwonzi",
+      "club": "Avtomobilist",
+      "position": "RD",
+      "base_ovr": 77
+    },
+    {
+      "id": "57",
+      "collection": "new_year",
+      "first_name": "Илья",
+      "last_name": "Bars",
+      "club": "Avtomobilist",
+      "position": "RW",
+      "base_ovr": 82
+    },
+    {
+      "id": "58",
+      "collection": "new_year",
+      "first_name": "Свинзукс",
+      "last_name": "Winzyux",
+      "club": "Avtomobilist",
+      "position": "RD",
+      "base_ovr": 80
+    },
+    {
+      "id": "59",
+      "collection": "new_year",
+      "first_name": "Вкут",
+      "last_name": "Wtkyt",
+      "club": "Avtomobilist",
+      "position": "RD",
+      "base_ovr": 79
+    },
+    {
+      "id": "60",
+      "collection": "new_year",
+      "first_name": "Александр",
+      "last_name": "Elen",
+      "club": "Jokerit",
+      "position": "C",
+      "base_ovr": 84
+    },
+    {
+      "id": "61",
+      "collection": "new_year",
+      "first_name": "Жырная",
+      "last_name": "Йили",
+      "club": "Slovan",
+      "position": "GK",
+      "base_ovr": 70
+    },
+    {
+      "id": "62",
+      "collection": "new_year_craft",
+      "first_name": "Китаец",
+      "last_name": "Kitaez",
+      "club": "Avtomobilist",
+      "position": "RW",
+      "base_ovr": 83
+    },
+    {
+      "id": "63",
+      "collection": "new_year_craft",
+      "first_name": "Тихон",
+      "last_name": "Коваленко",
+      "club": "Severstal",
+      "position": "LW",
+      "base_ovr": 87
+    },
+    {
+      "id": "64",
+      "collection": "new_year",
+      "first_name": "Красоткин",
+      "last_name": "Krasotkin",
+      "club": "Jokerit",
+      "position": "GK",
+      "base_ovr": 77
+    },
+    {
+      "id": "65",
+      "collection": "new_year_craft",
+      "first_name": "Максим",
+      "last_name": "Santi",
+      "club": "Avtomobilist",
+      "position": "GK",
+      "base_ovr": 87
+    },
+    {
+      "id": "66",
+      "collection": "new_year",
+      "first_name": "Мурад",
+      "last_name": "Marats",
+      "club": "Slovan",
+      "position": "LD",
+      "base_ovr": 75
+    },
+    {
+      "id": "67",
+      "collection": "new_year_craft",
+      "first_name": "Кирилл",
+      "last_name": "Nemos",
+      "club": "Avtomobilist",
+      "position": "C",
+      "base_ovr": 86
+    },
+    {
+      "id": "68",
+      "collection": "new_year",
+      "first_name": "Редакт",
+      "last_name": "Redact",
+      "club": "Slovan",
+      "position": "GK",
+      "base_ovr": 82
+    },
+    {
+      "id": "69",
+      "collection": "new_year",
+      "first_name": "Рон",
+      "last_name": "Ron",
+      "club": "Jokerit",
+      "position": "LD",
+      "base_ovr": 81
+    },
+    {
+      "id": "70",
+      "collection": "new_year",
+      "first_name": "Татат",
+      "last_name": "TarTar",
+      "club": "Slovan",
+      "position": "RD",
+      "base_ovr": 73
+    },
+    {
+      "id": "71",
+      "collection": "new_year",
+      "first_name": "Феденька",
+      "last_name": "Monotiv4ik",
+      "club": "RRHL Staff",
+      "position": "LD",
+      "base_ovr": 74
     }
   ]
 }
