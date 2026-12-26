@@ -569,6 +569,58 @@ class Prediction(Base):
     points: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = _now()
 
+class PreseasonMatch(Base):
+    __tablename__ = "preseason_matches"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('open', 'settled')",
+            name="preseason_match_status",
+        ),
+        CheckConstraint(
+            "winner IS NULL OR winner IN ('home', 'away')",
+            name="preseason_match_winner",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    home_name: Mapped[str] = mapped_column(String(64))
+    away_name: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(
+        String(16),
+        default="open",
+        server_default="open",
+    )
+    winner: Mapped[str | None] = mapped_column(String(4))
+    created_at: Mapped[datetime] = _now()
+    settled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+
+class PreseasonPick(Base):
+    __tablename__ = "preseason_picks"
+    __table_args__ = (
+        UniqueConstraint(
+            "match_id",
+            "user_id",
+            name="uq_preseason_pick_user_match",
+        ),
+        CheckConstraint(
+            "pick IN ('home', 'away')",
+            name="preseason_pick_side",
+        ),
+        Index("ix_preseason_picks_user", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    match_id: Mapped[int] = mapped_column(
+        ForeignKey("preseason_matches.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    pick: Mapped[str] = mapped_column(String(4))
+    created_at: Mapped[datetime] = _now()
 
 class PassProgress(Base):
     __tablename__ = "pass_progress"
