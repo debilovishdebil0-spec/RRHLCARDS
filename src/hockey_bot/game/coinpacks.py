@@ -68,13 +68,12 @@ def roll_tier(kind: str, rng: random.Random, now: datetime | None = None) -> str
 
 
 async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
-    if tier == "national":
+    if tier == "new_year":
         query = (
             select(CardTemplate)
             .where(
-                CardTemplate.collection == "national",
+                CardTemplate.collection == "new_year",
                 CardTemplate.enabled.is_(True),
-                CardTemplate.base_ovr.between(65, 85),
             )
             .order_by(CardTemplate.id)
         )
@@ -94,7 +93,7 @@ async def pool(session: AsyncSession, tier: str) -> list[CardTemplate]:
         )
 
     return list((await session.scalars(query)).all())
-
+    
 @dataclass(frozen=True, slots=True)
 class RandomPackOpened:
     kind: str
@@ -107,19 +106,18 @@ def random_odds_text(kind: str) -> str:
     table = economy.RANDOM_PACKS[kind]["odds"]
     parts = []
 
-    for tier in ("common", "rare", "mythic", "elite", "national"):
+    for tier in ("common", "rare", "mythic", "elite", "new_year"):
         chance = table.get(tier, 0)
 
         if chance:
-            if tier == "national":
-                title = "национальная"
+            if tier == "new_year":
+                title = "новогодняя"
             else:
                 title = economy.PACK_TIERS[tier][0]
 
             parts.append(f"{title} {percent(chance)}")
 
     return " · ".join(parts)
-
 
 async def open_random_pack(
     session: AsyncSession,
@@ -134,7 +132,7 @@ async def open_random_pack(
         raise GameError("Такого пака нет.")
 
     table = config["odds"]
-    allowed = {"common", "rare", "mythic", "elite", "national"}
+    allowed = {"common", "rare", "mythic", "elite", "new_year"}
 
     if set(table) - allowed:
         raise GameError("В паке указана неизвестная редкость.")
@@ -150,7 +148,7 @@ async def open_random_pack(
     point = rng.random() * 100
     selected_tier = None
 
-    for tier in ("common", "rare", "mythic", "elite", "national"):
+    for tier in ("common", "rare", "mythic", "elite", "new_year"):
         point -= table.get(tier, 0)
 
         if point < 0:
@@ -163,10 +161,9 @@ async def open_random_pack(
     available = await pool(session, selected_tier)
 
     if not available:
-        raise GameError("Карточки этой редкости пока недоступны.")
+        raise GameError("Карточки этой коллекции пока недоступны.")
 
     template = rng.choice(available)
-
     price = config["price"]
 
     charged = await change_coins(
@@ -195,7 +192,7 @@ async def open_random_pack(
         card=card,
         price=price,
     )
-
+    
 @dataclass(frozen=True, slots=True)
 class Opened:
     kind: str
@@ -225,7 +222,7 @@ async def open_reward_pack(
     table = config["odds"]
 
     if (
-        set(table) - {"common", "rare", "mythic", "elite", "national"}
+        set(table) - {"common", "rare", "mythic", "elite", "new_year"}
         or sum(table.values()) != 100
     ):
         raise GameError("Некорректные вероятности пака.")
@@ -240,9 +237,9 @@ async def open_reward_pack(
 
     rng = rng or _SYSTEM
     point = rng.random() * 100
-    tier = "national"
+    tier = "new_year"
 
-    for candidate in ("common", "rare", "mythic", "elite", "national"):
+    for candidate in ("common", "rare", "mythic", "elite", "new_year"):
         point -= table.get(candidate, 0)
 
         if point < 0:
@@ -252,7 +249,7 @@ async def open_reward_pack(
     available = await pool(session, tier)
 
     if not available:
-        raise GameError("Карточки этой редкости пока недоступны.")
+        raise GameError("Карточки этой коллекции пока недоступны.")
 
     template = rng.choice(available)
 
@@ -266,7 +263,6 @@ async def open_reward_pack(
     await session.flush()
 
     return RandomReward(kind, tier, card)
-
 
 async def open_pack(
     session: AsyncSession,
