@@ -318,33 +318,53 @@ async def remove_card(
     return True
 
 async def set_coins(
-    session: AsyncSession, user_id: int, trade_id: int, amount: int, now: datetime
+    session: AsyncSession,
+    user_id: int,
+    trade_id: int,
+    amount: int,
+    now: datetime,
 ) -> int:
-    """Set the coins this side adds (0 removes them). Both confirmations are removed."""
+    """Set the exact number of coins this side adds to the trade."""
+
     trade = await _locked(session, trade_id, user_id, now)
+
     if trade.status != "open":
         raise GameError("Сначала игрок должен принять приглашение.")
-    amount = max(0, min(int(amount), economy.TRADE_MAX_COINS))
+
+    amount = int(amount)
+
+    if amount < 0:
+        raise GameError("Сумма монет не может быть отрицательной.")
+
     user = await lock_user(session, user_id)
+
     if amount > 0 and (
         user.matches_played < economy.TRADE_COINS_MIN_MATCHES
         or now - user.created_at < timedelta(days=economy.TRADE_COINS_MIN_DAYS)
     ):
         raise Forbidden(
-            f"Платить монетами в обменах можно после {economy.TRADE_COINS_MIN_MATCHES} матчей "
+            f"Платить монетами в обменах можно после "
+            f"{economy.TRADE_COINS_MIN_MATCHES} матчей "
             f"и {economy.TRADE_COINS_MIN_DAYS} дней в игре."
         )
+
     if amount > user.coins:
-        raise NotEnoughCoins(f"Не хватает монет: у вас {user.coins}.")
+        raise NotEnoughCoins(
+            f"Не хватает монет: у вас {user.coins}."
+        )
+
     if trade.from_user_id == user_id:
         trade.from_coins = amount
     else:
         trade.to_coins = amount
-    trade.from_ready = trade.to_ready = False
-    _extend(trade, now)
-    await session.flush()
-    return amount
 
+    trade.from_ready = trade.to_ready = False
+
+    _extend(trade, now)
+
+    await session.flush()
+
+    return amount
 
 async def set_ready(
     session: AsyncSession, user_id: int, trade_id: int, ready: bool, now: datetime
