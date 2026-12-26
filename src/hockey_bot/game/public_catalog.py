@@ -4,34 +4,46 @@ from hockey_bot.game import economy
 from hockey_bot.sim.types import SLOTS, STAT_KEYS
 
 
-def validate(catalog: dict) -> dict:
-    if not isinstance(catalog, dict) or not isinstance(catalog.get("cards"), list):
-        raise ValueError("Expected cards array in data/catalog.json")
-    seen = set()
-    result = []
-    for i, card in enumerate(catalog["cards"], 1):
-        row = dict(card)
-        for key in ("id", "first_name", "last_name", "position", "club"):
-            val = row.get(key)
-            if not isinstance(val, str) or not val.strip() or len(val) > 64:
-                raise ValueError(f"Card {i}: invalid {key}")
-        if row["id"] in seen or row["position"] not in SLOTS:
-            raise ValueError(f"Card {i}: duplicate ID or invalid position")
-        seen.add(row["id"])
-        row.setdefault("collection", "default")
-        row.setdefault("league", "NHL")
-        row.setdefault("club_ru", row["club"])
-        row.setdefault("has_photo", False)
-        row.setdefault("images", {})
-        ovr = row.get("base_ovr")
-        if type(ovr) is not int or not 40 <= ovr <= 99:
-            raise ValueError(f"Card {i}: invalid base_ovr")
-        stats = row.setdefault("stats", dict.fromkeys(STAT_KEYS, ovr))
-        for key in STAT_KEYS:
-            if type(stats.get(key)) is not int or not 1 <= stats[key] <= 99:
-                raise ValueError(f"Card {i}: invalid {key}")
-        result.append(row)
-    return {"cards": result}
+
+def validate(cards):
+    seen_ids = set()
+    errors = []
+
+    valid_positions = {
+        "C",
+        "LW",
+        "RW",
+        "LD",
+        "RD",
+        "G",
+    }
+
+    for i, card in enumerate(cards, start=1):
+        card_id = card.get("id")
+        position = card.get("position")
+
+        if not card_id:
+            errors.append(f"Card {i}: missing ID")
+        elif card_id in seen_ids:
+            errors.append(
+                f"Card {i}: duplicate ID {card_id!r}"
+            )
+        else:
+            seen_ids.add(card_id)
+
+        if position not in valid_positions:
+            errors.append(
+                f"Card {i}: invalid position {position!r}"
+            )
+
+    if errors:
+        raise ValueError(
+            "Catalog validation failed:\n"
+            + "\n".join(errors)
+        )
+
+    return cards
+
 
 
 def ready(catalog: dict) -> bool:
