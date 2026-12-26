@@ -593,6 +593,10 @@ EVENT_TOP_PER_SIDE = 3  # best contributors of each side also get a TOTW card an
 EVENT_TOP_REWARD = (("card", "totw"), ("coins", 1000))
 
 CRAFT_SHOP_CARDS = (
+    ("62", 1500),
+    ("63", 5000),
+    ("65", 5000),
+    ("67", 3000),
 )
 
 CRAFT_COIN_REWARDS = {
