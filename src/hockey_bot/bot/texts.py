@@ -1073,20 +1073,52 @@ def hw_boss_text(name: str, ovr: int) -> str:
 # --- «Путь в Зал славы» -----------------------------------------------------------------------------
 
 
-def career_text(view, new_rewards: list[str] | None = None) -> str:
+def career_text(
+    view,
+    new_rewards: list[str] | None = None,
+    errors: list[str] | None = None,
+) -> str:
     lines = [icon("trophy", "🏆") + "<b>Путь в Зал славы</b>", ""]
+
     lines += _claim_lines(new_rewards, view.pending)
+
+    if errors:
+        lines += [
+            "",
+            "<b>Не удалось выдать некоторые награды:</b>",
+            *(f"• {escape(error)}" for error in errors),
+            "",
+        ]
+
     lines.append(f"Карьерные очки: {_n(view.points)}")
-    lines.append(f"Ранг: {view.rank}" + (f" · место #{view.place}" if view.place else ""))
+    lines.append(
+        f"Ранг: {view.rank}"
+        + (f" · место #{view.place}" if view.place else "")
+    )
     lines.append(f"Шаги: {view.passed} из {view.total}")
+
     if view.next_need:
-        lines.append(f"Следующий шаг: {_n(view.next_need)} — {view.next_reward}")
+        lines.append(
+            f"Следующий шаг: {_n(view.next_need)} — {view.next_reward}"
+        )
         lines.append(f"Прошлый шаг: {_n(view.prev_need)}")
     else:
         lines.append("Путь пройден полностью — вы в Зале славы!")
+
     lines += ["", "<b>Эксклюзивные карты (не обмениваются)</b>"]
-    for need, card_name, reached in view.exclusives:
-        lines.append(("Получено · " if reached else "— ") + f"{_n(need)}: {escape(card_name)}")
+
+    for need, card_name, owned in view.exclusives:
+        if owned:
+            status = "Получено"
+        elif view.points >= need:
+            status = "Доступно"
+        else:
+            status = "—"
+
+        lines.append(
+            f"{status} · {_n(need)}: {escape(card_name)}"
+        )
+
     lines += [
         "",
         "Карьерные очки — все очки, которые ваши карты выиграли в рейтинговых матчах. "
@@ -1094,6 +1126,7 @@ def career_text(view, new_rewards: list[str] | None = None) -> str:
         "Совет: новая карта получает +10 за победу, прокачанная до 900 — только +3. "
         "Меняйте карты в составе — путь пойдёт в 3 раза быстрее.",
     ]
+
     return "\n".join(lines)
 
 
