@@ -1915,10 +1915,14 @@ def preseason_home(matches) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def preseason_match(match, current_pick: str | None) -> InlineKeyboardMarkup:
+def preseason_match(
+    match,
+    current_pick: str | None,
+    predictions_frozen: bool = False,
+) -> InlineKeyboardMarkup:
     rows = []
 
-    if match.status == "open":
+    if match.status == "open" and not predictions_frozen:
         home_text = (
             f"✅ {match.home_name}"
             if current_pick == "home"
